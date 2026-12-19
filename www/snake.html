@@ -1,0 +1,2004 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Змейка 2000 — Плавная аркада</title>
+  <style>
+    :root {
+      --bg: #0b1018;
+      --surface: #131b29;
+      --surface-2: #1b2639;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eef3fb;
+      --muted: #8fa0b8;
+      --accent: #38e29d;
+      --accent-2: #22b8cf;
+      --danger: #ff5c77;
+      --gold: #ffd166;
+      --radius: 16px;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(56, 226, 157, 0.10), transparent 36%),
+        radial-gradient(circle at 82% 88%, rgba(34, 184, 207, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      touch-action: none;
+    }
+
+    .app {
+      height: 100dvh;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)) 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* HUD */
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(19, 27, 41, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      backdrop-filter: blur(10px);
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.08;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .stat-value.accent {
+      color: var(--accent);
+    }
+
+    .progress-bar-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 112px;
+      max-width: 190px;
+    }
+
+    .progress-title {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .pips {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .pip {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, box-shadow 0.2s;
+    }
+
+    .pip.done {
+      background: var(--accent);
+      border-color: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 0 10px var(--accent);
+      transform: scale(1.12);
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: #23324b;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    /* Stage */
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 16, 24, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(7, 11, 18, 0.68);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(19, 27, 41, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(56, 226, 157, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 226, 157, 0.3);
+      margin-bottom: 10px;
+    }
+
+    .card h1, .card h2 {
+      margin: 0 0 8px 0;
+      font-size: 26px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      margin: 0 0 16px 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mini-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+
+    .mini-box .k {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .mini-box .v {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 110px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06211a;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(56, 226, 157, 0.25);
+    }
+
+    .btn.primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn.ghost:hover {
+      background: #24334d;
+    }
+
+    .hint-line {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Level Select Modal */
+    .levels-card {
+      max-width: 440px;
+      max-height: 82%;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      text-align: left;
+    }
+
+    .levels-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .levels-header h2 {
+      font-size: 18px;
+      margin: 0;
+    }
+
+    .levels-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      overflow-y: auto;
+      padding-right: 4px;
+      flex: 1;
+      touch-action: pan-y;
+    }
+
+    .lvl-btn {
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.1s, border-color 0.15s, background-color 0.15s;
+    }
+
+    .lvl-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .lvl-btn:active {
+      transform: scale(0.94);
+    }
+
+    .lvl-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 226, 157, 0.18);
+      color: var(--accent);
+    }
+
+    .lvl-btn.done::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      box-shadow: 0 0 6px var(--gold);
+    }
+
+    /* Footer controls */
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .swipe-note {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(19, 27, 41, 0.9);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-btn:hover {
+      background: var(--surface-2);
+    }
+
+    /* Optional compact D-pad */
+    .dpad {
+      display: none;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 6px;
+      justify-content: center;
+      margin: 0 auto;
+      flex-shrink: 0;
+    }
+
+    .dpad.show {
+      display: grid;
+    }
+
+    .dpad button {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(19, 27, 41, 0.92);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dpad button:active {
+      background: rgba(56, 226, 157, 0.22);
+      border-color: var(--accent);
+      transform: scale(0.94);
+    }
+
+    .dpad .up { grid-column: 2; grid-row: 1; }
+    .dpad .left { grid-column: 1; grid-row: 2; }
+    .dpad .down { grid-column: 2; grid-row: 2; }
+    .dpad .right { grid-column: 3; grid-row: 2; }
+
+    @media (max-width: 420px) {
+      .app { padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px; gap: 8px; }
+      .pip { width: 10px; height: 10px; }
+      .progress-bar-wrap { min-width: 96px; }
+      .stat-value { font-size: 14px; }
+      .swipe-note { font-size: 11px; }
+    }
+  
+    .pager-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; }
+    .pager-btn { height:32px; padding:0 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:13px; font-weight:700; cursor:pointer; }
+    .pager-btn:disabled { opacity:0.35; cursor:default; }
+    .pager-label { font-size:12px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
+    
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hud">
+      <div class="hud-group">
+        <button class="icon-btn" id="btnLevels" title="Уровни (1–2000)" aria-label="Выбрать уровень">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </button>
+        <div class="stat-pill">
+          <span class="stat-label">Уровень</span>
+          <span class="stat-value accent" id="hudLevel">1 / 100</span>
+        </div>
+      </div>
+
+      <div class="progress-bar-wrap">
+        <span class="progress-title" id="hudGoalText">Предметы: 0 / 8</span>
+        <div class="pips" id="hudPips"></div>
+      </div>
+
+      <div class="hud-group">
+        <div class="stat-pill" style="text-align:right">
+          <span class="stat-label">Счёт</span>
+          <span class="stat-value" id="hudScore">0</span>
+        </div>
+        <button class="icon-btn" id="btnSound" title="Звук" aria-label="Переключить звук">
+          <svg id="soundIconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="soundIconOff" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnPause" title="Пауза" aria-label="Пауза">
+          <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1"/>
+            <rect x="14" y="4" width="4" height="16" rx="1"/>
+          </svg>
+          <svg id="playIcon" style="display:none" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6,4 20,12 6,20"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Start Overlay -->
+      <div class="overlay" id="overlayStart">
+        <div class="card">
+          <div class="badge" id="startBiomeBadge">Биом 1 • Изумруд</div>
+          <h1>Змейка 2000</h1>
+          <p>Свайпай по полю, чтобы вести змейку. Собери <strong>8 предметов</strong>, чтобы открыть следующий из 2000 уровней.</p>
+          <div class="mini-stats">
+            <div class="mini-box">
+              <div class="k">Уровень</div>
+              <div class="v" id="startLevelVal">1</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Пройдено</div>
+              <div class="v" id="startDoneVal">0/2000</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Рекорд</div>
+              <div class="v" id="startBestVal">0</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnStartPlay">Играть</button>
+            <button class="btn ghost" id="btnStartShuffle" title="Сгенерировать случайную карту">Рандом</button>
+          </div>
+          <div class="hint-line">Свайп пальцем / мышью • Стрелки / WASD • Пробел — пауза</div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div class="overlay hidden" id="overlayPause">
+        <div class="card">
+          <div class="badge">Пауза</div>
+          <h2 id="pauseTitle">Уровень 1</h2>
+          <p>Игра поставлена на паузу. Можно продолжить, перезапустить уровень или выбрать любой из 2000.</p>
+          <div class="btn-row">
+            <button class="btn primary" id="btnResume">Продолжить</button>
+            <button class="btn ghost" id="btnPauseRestart">Заново</button>
+          </div>
+          <div class="btn-row" style="margin-top:8px">
+            <button class="btn ghost" id="btnPauseShuffle">Другая карта</button>
+            <button class="btn ghost" id="btnPauseLevels">Уровни</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Clear Overlay -->
+      <div class="overlay hidden" id="overlayWin">
+        <div class="card">
+          <div class="badge" style="color:var(--gold); border-color:rgba(255,209,102,0.35); background:rgba(255,209,102,0.12)">Уровень пройден!</div>
+          <h2 id="winTitle">Отлично!</h2>
+          <p id="winSub">Все 8 предметов собраны.</p>
+          <div class="mini-stats">
+            <div class="mini-box">
+              <div class="k">Счёт</div>
+              <div class="v" id="winScoreVal">0</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Рекорд</div>
+              <div class="v" id="winBestVal">0</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Дальше</div>
+              <div class="v" id="winNextVal">2</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnNextLevel">Следующий</button>
+            <button class="btn ghost" id="btnWinReplay">Ещё раз</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay hidden" id="overlayGameOver">
+        <div class="card">
+          <div class="badge" style="color:var(--danger); border-color:rgba(255,92,119,0.35); background:rgba(255,92,119,0.12)">Столкновение</div>
+          <h2>Не вышло</h2>
+          <p id="overReason">Змейка врезалась в препятствие.</p>
+          <div class="mini-stats">
+            <div class="mini-box">
+              <div class="k">Собрано</div>
+              <div class="v" id="overItemsVal">0 / 8</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Счёт</div>
+              <div class="v" id="overScoreVal">0</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Рекорд</div>
+              <div class="v" id="overBestVal">0</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnRetry">Ещё раз</button>
+            <button class="btn ghost" id="btnOverShuffle">Другая карта</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Levels Selector Overlay -->
+      <div class="overlay hidden" id="overlayLevels">
+        <div class="card levels-card">
+          <div class="levels-header">
+            <h2>Выбор уровня (1–2000)</h2>
+            <button class="icon-btn" id="btnCloseLevels" aria-label="Закрыть">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+          <div class="levels-sub">
+            <span id="levelsSummary">Пройдено: 0 из 2000</span>
+            <button class="chip-btn" id="btnPickRandom">Случайный</button>
+          </div>
+          <div class="levels-grid" id="levelsGrid"></div>
+        </div>
+      </div>
+    </main>
+
+    <div class="dpad" id="dpad">
+      <button class="up" data-dir="up" aria-label="Вверх">▲</button>
+      <button class="left" data-dir="left" aria-label="Влево">◄</button>
+      <button class="down" data-dir="down" aria-label="Вниз">▼</button>
+      <button class="right" data-dir="right" aria-label="Вправо">►</button>
+    </div>
+
+    <footer class="footer-bar">
+      <div class="swipe-note" id="biomeLabel">Уровень 1 • Изумрудная поляна</div>
+      <div style="display:flex; gap:6px">
+        <button class="chip-btn" id="btnRandomMap" title="Перемешать стены на этом уровне">↻ Карта</button>
+        <button class="chip-btn" id="btnToggleDpad" title="Показать или скрыть кнопки">✚ Кнопки</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const GRID_COLS = 16;
+      const GRID_ROWS = 16;
+      const TOTAL_LEVELS = 2000;
+      const ITEMS_PER_LEVEL = 8;
+      const STORAGE_KEY = 'snake100_smooth_save_v1';
+
+      const BIOMES = [
+        { name: 'Изумрудная поляна', short: 'Изумруд', bg: '#0c1512', cellA: '#12201b', cellB: '#0f1b17', wall: '#2c4a3f', wallTop: '#3e6958', snakeA: '#3df0a5', snakeB: '#12a36e', eye: '#081b13', accent: '#38e29d', border: '#264339' },
+        { name: 'Ночной неон', short: 'Неон', bg: '#0b0e19', cellA: '#12182b', cellB: '#0e1323', wall: '#312b5c', wallTop: '#4c4190', snakeA: '#38e8ff', snakeB: '#2f6bff', eye: '#091326', accent: '#38e8ff', border: '#2a3359' },
+        { name: 'Янтарная пустыня', short: 'Пустыня', bg: '#17110b', cellA: '#241a10', cellB: '#1d150c', wall: '#664324', wallTop: '#8e5e32', snakeA: '#ffd166', snakeB: '#f08c2b', eye: '#2b1806', accent: '#ffc44d', border: '#4e351e' },
+        { name: 'Арктический лёд', short: 'Арктика', bg: '#0b141c', cellA: '#132230', cellB: '#0f1c28', wall: '#355c7d', wallTop: '#5689b3', snakeA: '#8ef0ff', snakeB: '#3fb0e0', eye: '#0a2233', accent: '#7ce7ff', border: '#2a4a66' },
+        { name: 'Сакура', short: 'Сакура', bg: '#160e16', cellA: '#231523', cellB: '#1c111c', wall: '#5e324f', wallTop: '#874972', snakeA: '#ff8ec7', snakeB: '#e0488e', eye: '#2c0b1d', accent: '#ff85c0', border: '#4a273e' },
+        { name: 'Лава и базальт', short: 'Вулкан', bg: '#170c0b', cellA: '#241210', cellB: '#1d0f0d', wall: '#5a241f', wallTop: '#8a342c', snakeA: '#ff9248', snakeB: '#ef3b3b', eye: '#2a0908', accent: '#ff6f42', border: '#4f201b' },
+        { name: 'Глубокий океан', short: 'Океан', bg: '#08131a', cellA: '#0e202c', cellB: '#0b1923', wall: '#1f4f63', wallTop: '#2e7491', snakeA: '#4fffe2', snakeB: '#1d9bbf', eye: '#06202b', accent: '#40f5d8', border: '#1a4252' },
+        { name: 'Кибер-лайм', short: 'Кибер', bg: '#0d120a', cellA: '#161f11', cellB: '#12190e', wall: '#3b4e22', wallTop: '#5c7a33', snakeA: '#c6ff42', snakeB: '#58c928', eye: '#182405', accent: '#b7ff3c', border: '#31421d' },
+        { name: 'Космос', short: 'Космос', bg: '#0d0b1a', cellA: '#17132e', cellB: '#120f26', wall: '#3d3068', wallTop: '#5d4a9e', snakeA: '#d29bff', snakeB: '#7a5cff', eye: '#1b0d30', accent: '#c98cff', border: '#312659' },
+        { name: 'Золотой финал', short: 'Финал', bg: '#14110b', cellA: '#211c11', cellB: '#1b160d', wall: '#635022', wallTop: '#9c7c32', snakeA: '#ffe57f', snakeB: '#d99616', eye: '#2b1f05', accent: '#ffd452', border: '#4e3f1b' }
+      ];
+
+      // 8 distinct food types drawn cleanly on Canvas
+      const ITEM_TYPES = [
+        { name: 'Яблоко', kind: 'apple', color: '#ff4d5e', hi: '#ff9aa3', pts: 10 },
+        { name: 'Вишня', kind: 'cherry', color: '#e62e5c', hi: '#ff8da8', pts: 12 },
+        { name: 'Лимон', kind: 'lemon', color: '#ffe14d', hi: '#fff4b0', pts: 10 },
+        { name: 'Апельсин', kind: 'orange', color: '#ff922b', hi: '#ffc987', pts: 12 },
+        { name: 'Киви', kind: 'kiwi', color: '#74d64b', hi: '#c0f29f', pts: 14 },
+        { name: 'Черника', kind: 'berry', color: '#6b7cff', hi: '#b5beff', pts: 14 },
+        { name: 'Слива', kind: 'plum', color: '#c45cff', hi: '#e3b3ff', pts: 16 },
+        { name: 'Звезда', kind: 'star', color: '#ffd166', hi: '#fff3b0', pts: 25 }
+      ];
+
+      const DIRS = {
+        up:    { x: 0, y: -1 },
+        down:  { x: 0, y: 1 },
+        left:  { x: -1, y: 0 },
+        right: { x: 1, y: 0 }
+      };
+
+      // Seeded PRNG (Mulberry32)
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // Audio synthesizer (Web Audio API)
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+        unlock() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        tone(freqStart, freqEnd, duration, type = 'sine', vol = 0.08, delay = 0) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, now);
+          if (freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+        eat(index) {
+          const base = 420 + index * 48;
+          this.tone(base, base * 1.45, 0.11, 'triangle', 0.09, 0);
+          this.tone(base * 1.5, base * 1.9, 0.09, 'sine', 0.05, 0.045);
+        }
+        turn() {
+          this.tone(240, 290, 0.035, 'sine', 0.022, 0);
+        }
+        win() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => this.tone(n, n, 0.22, 'triangle', 0.08, i * 0.09));
+        }
+        crash() {
+          this.tone(180, 58, 0.28, 'sawtooth', 0.09, 0);
+          this.tone(120, 42, 0.24, 'square', 0.045, 0.03);
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      // DOM elements
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+
+      const hudLevel = document.getElementById('hudLevel');
+      const hudGoalText = document.getElementById('hudGoalText');
+      const hudPips = document.getElementById('hudPips');
+      const hudScore = document.getElementById('hudScore');
+      const biomeLabel = document.getElementById('biomeLabel');
+
+      const overlayStart = document.getElementById('overlayStart');
+      const overlayPause = document.getElementById('overlayPause');
+      const overlayWin = document.getElementById('overlayWin');
+      const overlayGameOver = document.getElementById('overlayGameOver');
+      const overlayLevels = document.getElementById('overlayLevels');
+
+      const levelsGrid = document.getElementById('levelsGrid');
+      const dpad = document.getElementById('dpad');
+
+      // Save data
+      let save = {
+        currentLevel: 1,
+        bestScore: 0,
+        completed: [],
+        sound: true
+      };
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              save.currentLevel = Math.min(TOTAL_LEVELS, Math.max(1, Number(parsed.currentLevel) || 1));
+              save.bestScore = Math.max(0, Number(parsed.bestScore) || 0);
+              save.completed = Array.isArray(parsed.completed) ? parsed.completed.filter(n => n >= 1 && n <= TOTAL_LEVELS) : [];
+              save.sound = parsed.sound !== false;
+            }
+          }
+        } catch (e) {}
+        sfx.enabled = save.sound;
+        updateSoundIcon();
+      }
+
+      function persistSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+        } catch (e) {}
+      }
+
+      function updateSoundIcon() {
+        document.getElementById('soundIconOn').style.display = sfx.enabled ? 'block' : 'none';
+        document.getElementById('soundIconOff').style.display = sfx.enabled ? 'none' : 'block';
+      }
+
+      // Build 8 pips
+      const pipEls = [];
+      for (let i = 0; i < ITEMS_PER_LEVEL; i++) {
+        const el = document.createElement('span');
+        el.className = 'pip';
+        hudPips.appendChild(el);
+        pipEls.push(el);
+      }
+
+      // Game State
+      let state = 'start'; // start | playing | paused | win | gameover
+      let level = 1;
+      let randomVariant = 0;
+      let score = 0;
+      let levelScoreStart = 0;
+      let eatenCount = 0;
+      let hasOuterWalls = false;
+
+      let walls = new Set(); // "x,y"
+      let wallList = [];     // [{x,y}]
+
+      let snake = [];        // current grid segments [{x,y}], head is index 0
+      let prevSnake = [];    // previous grid segments for smooth interpolation
+      let dir = DIRS.right;
+      let dirQueue = [];
+      let growPending = 0;
+
+      let food = { x: 10, y: 8, typeIdx: 0, spawnAnim: 0 };
+      let tickInterval = 185; // ms per grid step
+      let accumulator = 0;
+      let lastFrameTime = 0;
+      let visualTime = 0;
+      let shakeTime = 0;
+      let shakeMag = 0;
+
+      let particles = [];
+      let popups = [];
+      let swipeTrail = [];
+
+      // Board layout metrics
+      let viewW = 400;
+      let viewH = 400;
+      let boardX = 0;
+      let boardY = 0;
+      let boardSize = 360;
+      let cellSize = 22;
+
+      function key(x, y) {
+        return x + ',' + y;
+      }
+
+      function getBiome(lvl) {
+        return BIOMES[Math.floor((lvl - 1) / 10) % BIOMES.length];
+      }
+
+      function getSpeedForLevel(lvl) {
+        // Gradual ramp with small relief every 10 levels
+        const base = 195;
+        const progress = (lvl - 1) * 0.92;
+        const biomeStep = ((lvl - 1) % 10) * 1.4;
+        return Math.max(92, Math.round(base - progress - biomeStep));
+      }
+
+      // BFS reachability check from spawn so no closed pockets trap the snake or food
+      function getReachableCells(startX, startY, wallSet) {
+        const visited = new Set();
+        const q = [{ x: startX, y: startY }];
+        visited.add(key(startX, startY));
+
+        while (q.length > 0) {
+          const cur = q.shift();
+          for (const d of [DIRS.up, DIRS.down, DIRS.left, DIRS.right]) {
+            let nx = cur.x + d.x;
+            let ny = cur.y + d.y;
+            if (!hasOuterWalls) {
+              nx = (nx + GRID_COLS) % GRID_COLS;
+              ny = (ny + GRID_ROWS) % GRID_ROWS;
+            } else if (nx < 0 || ny < 0 || nx >= GRID_COLS || ny >= GRID_ROWS) {
+              continue;
+            }
+            const k = key(nx, ny);
+            if (!wallSet.has(k) && !visited.has(k)) {
+              visited.add(k);
+              q.push({ x: nx, y: ny });
+            }
+          }
+        }
+        return visited;
+      }
+
+      function generateLevel(lvl, variant = 0) {
+        level = Math.min(TOTAL_LEVELS, Math.max(1, lvl));
+        randomVariant = variant;
+        const seed = (level * 2654435761 + variant * 1013904223 + 98765) >>> 0;
+        const rng = mulberry32(seed);
+
+        // Outer walls kick in on even levels starting at level 6, or higher challenge levels
+        hasOuterWalls = level >= 6 && (level % 3 === 0 || level >= 35);
+
+        const spawnX = 4;
+        const spawnY = Math.floor(GRID_ROWS / 2);
+
+        const safeZone = new Set();
+        // Keep a generous clear runway around spawn
+        for (let x = spawnX - 3; x <= spawnX + 5; x++) {
+          for (let y = spawnY - 2; y <= spawnY + 2; y++) {
+            safeZone.add(key((x + GRID_COLS) % GRID_COLS, (y + GRID_ROWS) % GRID_ROWS));
+          }
+        }
+
+        const candidateWalls = new Set();
+        const pattern = level === 1 ? 0 : ((level + variant) % 7);
+        const density = Math.min(1, (level - 1) / 85);
+
+        function tryAdd(x, y) {
+          if (x < 0 || y < 0 || x >= GRID_COLS || y >= GRID_ROWS) return;
+          if (hasOuterWalls && (x === 0 || y === 0 || x === GRID_COLS - 1 || y === GRID_ROWS - 1)) return;
+          const k = key(x, y);
+          if (!safeZone.has(k)) candidateWalls.add(k);
+        }
+
+        if (pattern === 1) {
+          // Corner bumpers
+          const len = 2 + Math.floor(density * 2);
+          for (let i = 0; i < len; i++) {
+            tryAdd(2 + i, 2); tryAdd(2, 2 + i);
+            tryAdd(GRID_COLS - 3 - i, 2); tryAdd(GRID_COLS - 3, 2 + i);
+            tryAdd(2 + i, GRID_ROWS - 3); tryAdd(2, GRID_ROWS - 3 - i);
+            tryAdd(GRID_COLS - 3 - i, GRID_ROWS - 3); tryAdd(GRID_COLS - 3, GRID_ROWS - 3 - i);
+          }
+        } else if (pattern === 2) {
+          // Symmetrical horizontal bars
+          const rows = [4, GRID_ROWS - 5];
+          const w = 3 + Math.floor(density * 3);
+          const start = Math.floor((GRID_COLS - w) / 2);
+          for (const r of rows) {
+            for (let x = start; x < start + w; x++) tryAdd(x, r);
+          }
+          if (density > 0.35) {
+            for (let i = 0; i < 3; i++) {
+              tryAdd(3, 6 + i);
+              tryAdd(GRID_COLS - 4, 6 + i);
+            }
+          }
+        } else if (pattern === 3) {
+          // Vertical gates
+          const cols = [7, 11];
+          for (const c of cols) {
+            const gapY = 2 + Math.floor(rng() * (GRID_ROWS - 5));
+            for (let y = 2; y < GRID_ROWS - 2; y++) {
+              if (Math.abs(y - gapY) <= 1) continue;
+              if (rng() < 0.72 + density * 0.2) tryAdd(c, y);
+            }
+          }
+        } else if (pattern === 4) {
+          // Pillars grid
+          const step = density > 0.5 ? 3 : 4;
+          for (let x = 2; x < GRID_COLS - 2; x += step) {
+            for (let y = 2; y < GRID_ROWS - 2; y += step) {
+              if (rng() < 0.6 + density * 0.3) {
+                tryAdd(x, y);
+                if (rng() < 0.45) tryAdd(x + 1, y);
+              }
+            }
+          }
+        } else if (pattern === 5) {
+          // Broken cross / central arena
+          const cx = Math.floor(GRID_COLS / 2);
+          const cy = Math.floor(GRID_ROWS / 2);
+          for (let i = -3; i <= 3; i++) {
+            if (Math.abs(i) === 1) continue;
+            tryAdd(cx + i, cy - 4);
+            tryAdd(cx + i, cy + 4);
+          }
+          for (let j = -2; j <= 2; j++) {
+            if (j === 0) continue;
+            tryAdd(cx + 4, cy + j);
+          }
+        } else if (pattern === 6) {
+          // Random islands / organic clusters
+          const clusters = 3 + Math.floor(density * 6);
+          for (let c = 0; c < clusters; c++) {
+            let bx = 1 + Math.floor(rng() * (GRID_COLS - 2));
+            let by = 1 + Math.floor(rng() * (GRID_ROWS - 2));
+            const len = 1 + Math.floor(rng() * 3);
+            const horiz = rng() < 0.5;
+            for (let k = 0; k < len; k++) {
+              tryAdd(bx + (horiz ? k : 0), by + (horiz ? 0 : k));
+            }
+          }
+        }
+
+        // Sprinkle extra random single blocks on higher levels
+        if (level > 1) {
+          const extra = Math.floor(density * 8);
+          for (let i = 0; i < extra; i++) {
+            tryAdd(1 + Math.floor(rng() * (GRID_COLS - 2)), 1 + Math.floor(rng() * (GRID_ROWS - 2)));
+          }
+        }
+
+        // Verify connectivity: remove any wall that causes unreachable areas
+        const finalWalls = new Set();
+        for (const wk of candidateWalls) {
+          finalWalls.add(wk);
+          const reach = getReachableCells(spawnX, spawnY, finalWalls);
+          const totalOpen = GRID_COLS * GRID_ROWS - finalWalls.size;
+          if (reach.size < totalOpen) {
+            finalWalls.delete(wk);
+          }
+        }
+
+        walls = finalWalls;
+        wallList = Array.from(walls).map(s => {
+          const [x, y] = s.split(',').map(Number);
+          return { x, y };
+        });
+
+        // Reset snake
+        snake = [
+          { x: spawnX, y: spawnY },
+          { x: spawnX - 1, y: spawnY },
+          { x: spawnX - 2, y: spawnY }
+        ];
+        prevSnake = snake.map(p => ({ x: p.x, y: p.y }));
+        dir = DIRS.right;
+        dirQueue = [];
+        growPending = 0;
+        eatenCount = 0;
+        tickInterval = getSpeedForLevel(level);
+        accumulator = 0;
+        particles = [];
+        popups = [];
+        levelScoreStart = score;
+
+        spawnFood(rng);
+        applyBiomeTheme();
+        updateHUD();
+      }
+
+      function applyBiomeTheme() {
+        const b = getBiome(level);
+        document.documentElement.style.setProperty('--accent', b.accent);
+        const wallNote = hasOuterWalls ? ' • Стены' : ' • Портал';
+        biomeLabel.textContent = `Уровень ${level} • ${b.name}${wallNote}`;
+        document.getElementById('startBiomeBadge').textContent = `Биом ${Math.floor((level - 1) / 10) + 1} • ${b.short}`;
+      }
+
+      function spawnFood(rngFn) {
+        const rng = rngFn || Math.random;
+        const occupied = new Set(snake.map(s => key(s.x, s.y)));
+        const reach = getReachableCells(snake[0].x, snake[0].y, walls);
+        const free = [];
+        for (const k of reach) {
+          if (!occupied.has(k) && !walls.has(k)) {
+            const [x, y] = k.split(',').map(Number);
+            free.push({ x, y });
+          }
+        }
+        if (free.length === 0) return;
+        const pick = free[Math.floor(rng() * free.length)];
+        // Cycle through all 8 items across the 8 catches (shuffled order per level)
+        const itemIdx = eatenCount === ITEMS_PER_LEVEL - 1
+          ? 7 // Star on the 8th item!
+          : ((level + eatenCount) % 7);
+        food = { x: pick.x, y: pick.y, typeIdx: itemIdx, spawnAnim: 0 };
+      }
+
+      function updateHUD() {
+        hudLevel.textContent = `${level} / ${TOTAL_LEVELS}`;
+        hudGoalText.textContent = `Предметы: ${eatenCount} / ${ITEMS_PER_LEVEL}`;
+        hudScore.textContent = String(score);
+        for (let i = 0; i < ITEMS_PER_LEVEL; i++) {
+          pipEls[i].classList.toggle('done', i < eatenCount);
+        }
+        document.getElementById('startLevelVal').textContent = String(level);
+        document.getElementById('startDoneVal').textContent = `${save.completed.length}/${TOTAL_LEVELS}`;
+        document.getElementById('startBestVal').textContent = String(save.bestScore);
+        document.getElementById('levelsSummary').textContent = `Пройдено: ${save.completed.length} из ${TOTAL_LEVELS}`;
+      }
+
+      function hideAllOverlays() {
+        overlayStart.classList.add('hidden');
+        overlayPause.classList.add('hidden');
+        overlayWin.classList.add('hidden');
+        overlayGameOver.classList.add('hidden');
+        overlayLevels.classList.add('hidden');
+      }
+
+      function setPauseIcons(isPaused) {
+        document.getElementById('pauseIcon').style.display = isPaused ? 'none' : 'block';
+        document.getElementById('playIcon').style.display = isPaused ? 'block' : 'none';
+      }
+
+      function startGame() {
+        sfx.unlock();
+        hideAllOverlays();
+        state = 'playing';
+        accumulator = 0;
+        lastFrameTime = performance.now();
+        setPauseIcons(false);
+      }
+
+      function togglePause() {
+        if (state === 'playing') {
+          state = 'paused';
+          document.getElementById('pauseTitle').textContent = `Уровень ${level}`;
+          overlayPause.classList.remove('hidden');
+          setPauseIcons(true);
+        } else if (state === 'paused') {
+          hideAllOverlays();
+          state = 'playing';
+          lastFrameTime = performance.now();
+          setPauseIcons(false);
+        }
+      }
+
+      function openLevels() {
+        sfx.unlock();
+        if (state === 'playing') {
+          state = 'paused';
+          setPauseIcons(true);
+        }
+        renderLevelsGrid();
+        hideAllOverlays();
+        overlayLevels.classList.remove('hidden');
+      }
+
+      
+      let lvlPage = 0;
+      const PAGE_SIZE = 100;
+      function ensurePagerUI() {
+        let bar = document.getElementById('lvlPagerBar');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'lvlPagerBar';
+          bar.className = 'pager-bar';
+          bar.innerHTML = '<button class="pager-btn" id="pgPrev">◄</button><span class="pager-label" id="pgLabel">1–100</span><button class="pager-btn" id="pgNext">►</button>';
+          levelsGrid.parentNode.insertBefore(bar, levelsGrid);
+          bar.querySelector('#pgPrev').addEventListener('click', () => {
+            if (lvlPage > 0) { lvlPage--; drawLevelsPage(); }
+          });
+          bar.querySelector('#pgNext').addEventListener('click', () => {
+            const maxPage = Math.ceil(TOTAL_LEVELS / PAGE_SIZE) - 1;
+            if (lvlPage < maxPage) { lvlPage++; drawLevelsPage(); }
+          });
+        }
+      }
+      function renderLevelsGrid() {
+        lvlPage = Math.floor((level - 1) / PAGE_SIZE);
+        ensurePagerUI();
+        drawLevelsPage();
+      }
+      function drawLevelsPage() {
+        levelsGrid.innerHTML = '';
+        const start = lvlPage * PAGE_SIZE + 1;
+        const end = Math.min(TOTAL_LEVELS, start + PAGE_SIZE - 1);
+        const maxPage = Math.ceil(TOTAL_LEVELS / PAGE_SIZE) - 1;
+        const lbl = document.getElementById('pgLabel');
+        if (lbl) lbl.textContent = start + '–' + end;
+        const pPrev = document.getElementById('pgPrev');
+        const pNext = document.getElementById('pgNext');
+        if (pPrev) pPrev.disabled = lvlPage <= 0;
+        if (pNext) pNext.disabled = lvlPage >= maxPage;
+        const doneSet = new Set(save.completed);
+        for (let i = start; i <= end; i++) {
+          const b = document.createElement('button');
+          b.className = 'lvl-btn';
+          if (i === level) b.classList.add('active');
+          if (doneSet.has(i)) b.classList.add('done');
+          b.textContent = String(i);
+          b.addEventListener('click', () => {
+            sfx.unlock();
+            save.currentLevel = i;
+            persistSave();
+            if (typeof levelScoreStart !== 'undefined') score = levelScoreStart;
+            generateLevel(i, 0);
+            startGame();
+          });
+          levelsGrid.appendChild(b);
+        }
+      }
+    
+
+      function queueDirection(name) {
+        const next = DIRS[name];
+        if (!next) return;
+        const last = dirQueue.length > 0 ? dirQueue[dirQueue.length - 1] : dir;
+        // Prevent 180° reversal or redundant duplicate
+        if (last.x === next.x && last.y === next.y) return;
+        if (last.x + next.x === 0 && last.y + next.y === 0) return;
+        if (dirQueue.length < 3) {
+          dirQueue.push(next);
+          if (state === 'playing') sfx.turn();
+        }
+      }
+
+      function spawnParticles(gx, gy, color, count = 14) {
+        const cx = boardX + (gx + 0.5) * cellSize;
+        const cy = boardY + (gy + 0.5) * cellSize;
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = cellSize * (1.6 + Math.random() * 2.8);
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            decay: 1.9 + Math.random() * 1.1,
+            size: 2.5 + Math.random() * 3.5,
+            color
+          });
+        }
+      }
+
+      function addPopup(gx, gy, text, color) {
+        popups.push({
+          x: boardX + (gx + 0.5) * cellSize,
+          y: boardY + (gy + 0.3) * cellSize,
+          text,
+          color,
+          life: 1
+        });
+      }
+
+      function stepSimulation() {
+        prevSnake = snake.map(p => ({ x: p.x, y: p.y }));
+
+        if (dirQueue.length > 0) {
+          const candidate = dirQueue.shift();
+          if (candidate.x + dir.x !== 0 || candidate.y + dir.y !== 0) {
+            dir = candidate;
+          }
+        }
+
+        const head = snake[0];
+        let nx = head.x + dir.x;
+        let ny = head.y + dir.y;
+
+        if (hasOuterWalls) {
+          if (nx < 0 || ny < 0 || nx >= GRID_COLS || ny >= GRID_ROWS) {
+            triggerGameOver('Змейка врезалась в стену поля.');
+            return;
+          }
+        } else {
+          nx = (nx + GRID_COLS) % GRID_COLS;
+          ny = (ny + GRID_ROWS) % GRID_ROWS;
+        }
+
+        if (walls.has(key(nx, ny))) {
+          triggerGameOver('Змейка врезалась в препятствие.');
+          return;
+        }
+
+        // Check self collision (ignore tail tip if it is moving away this tick)
+        const willGrow = growPending > 0 || (nx === food.x && ny === food.y);
+        const checkLen = willGrow ? snake.length : snake.length - 1;
+        for (let i = 0; i < checkLen; i++) {
+          if (snake[i].x === nx && snake[i].y === ny) {
+            triggerGameOver('Змейка врезалась в свой хвост.');
+            return;
+          }
+        }
+
+        snake.unshift({ x: nx, y: ny });
+
+        if (nx === food.x && ny === food.y) {
+          const item = ITEM_TYPES[food.typeIdx];
+          eatenCount++;
+          const bonus = item.pts + Math.floor(level * 0.5);
+          score += bonus;
+          if (score > save.bestScore) {
+            save.bestScore = score;
+            persistSave();
+          }
+          growPending += 1;
+          sfx.eat(eatenCount);
+          spawnParticles(nx, ny, item.color, 16);
+          addPopup(nx, ny, `+${bonus}`, item.hi);
+          updateHUD();
+
+          if (eatenCount >= ITEMS_PER_LEVEL) {
+            triggerWin();
+            return;
+          }
+          spawnFood();
+        }
+
+        if (growPending > 0) {
+          growPending--;
+        } else {
+          snake.pop();
+        }
+      }
+
+      function triggerWin() {
+        state = 'win';
+        sfx.win();
+        if (!save.completed.includes(level)) {
+          save.completed.push(level);
+        }
+        const nextLvl = level < TOTAL_LEVELS ? level + 1 : 1;
+        save.currentLevel = nextLvl;
+        persistSave();
+        updateHUD();
+
+        const isFinal = level === TOTAL_LEVELS;
+        document.getElementById('winTitle').textContent = isFinal ? 'Все 2000 уровней!' : `Уровень ${level} пройден`;
+        document.getElementById('winSub').textContent = isFinal
+          ? 'Ты прошёл все 2000 уровней! Можно сыграть заново.'
+          : 'Все 8 предметов собраны. Готов к следующему?';
+        document.getElementById('winScoreVal').textContent = String(score);
+        document.getElementById('winBestVal').textContent = String(save.bestScore);
+        document.getElementById('winNextVal').textContent = isFinal ? '1' : String(level + 1);
+        document.getElementById('btnNextLevel').textContent = isFinal ? 'Сначала' : 'Следующий';
+        overlayWin.classList.remove('hidden');
+      }
+
+      function triggerGameOver(reason) {
+        state = 'gameover';
+        sfx.crash();
+        shakeTime = 0.28;
+        shakeMag = 7;
+        const head = snake[0];
+        spawnParticles(head.x, head.y, '#ff5c77', 20);
+        persistSave();
+
+        document.getElementById('overReason').textContent = reason;
+        document.getElementById('overItemsVal').textContent = `${eatenCount} / ${ITEMS_PER_LEVEL}`;
+        document.getElementById('overScoreVal').textContent = String(score);
+        document.getElementById('overBestVal').textContent = String(save.bestScore);
+        overlayGameOver.classList.remove('hidden');
+      }
+
+      // Smoothly interpolate position between prev and cur while handling wrap-around portals
+      function lerpGrid(a, b, t) {
+        if (!a) return { x: b.x, y: b.y, wrapped: false };
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) {
+          return { x: b.x, y: b.y, wrapped: true };
+        }
+        return {
+          x: a.x + dx * t,
+          y: a.y + dy * t,
+          wrapped: false
+        };
+      }
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = Math.max(200, Math.floor(rect.width));
+        viewH = Math.max(200, Math.floor(rect.height));
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const pad = 12;
+        boardSize = Math.floor(Math.min(viewW - pad * 2, viewH - pad * 2));
+        cellSize = boardSize / GRID_COLS;
+        boardX = Math.floor((viewW - boardSize) / 2);
+        boardY = Math.floor((viewH - boardSize) / 2);
+      }
+
+      function roundRectPath(x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function drawFood(fx, fy, typeIdx, scale) {
+        const item = ITEM_TYPES[typeIdx];
+        const cx = boardX + (fx + 0.5) * cellSize;
+        const cy = boardY + (fy + 0.5) * cellSize;
+        const r = cellSize * 0.36 * scale;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // Soft glow
+        const glow = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.9);
+        glow.addColorStop(0, item.color + '66');
+        glow.addColorStop(1, item.color + '00');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (item.kind === 'star') {
+          ctx.rotate(visualTime * 1.1);
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const rad = i % 2 === 0 ? r * 1.15 : r * 0.52;
+            const ang = (Math.PI * i) / 5 - Math.PI / 2;
+            if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          }
+          ctx.closePath();
+          ctx.fillStyle = item.color;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = item.hi;
+          ctx.stroke();
+        } else if (item.kind === 'cherry') {
+          // Stem
+          ctx.strokeStyle = '#62d96b';
+          ctx.lineWidth = Math.max(1.5, cellSize * 0.08);
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.42, 0);
+          ctx.quadraticCurveTo(-r * 0.1, -r * 1.0, 0, -r * 0.95);
+          ctx.quadraticCurveTo(r * 0.15, -r * 1.0, r * 0.42, r * 0.1);
+          ctx.stroke();
+          // Twin berries
+          [[-r * 0.42, r * 0.28], [r * 0.36, r * 0.36]].forEach(([bx, by]) => {
+            ctx.beginPath();
+            ctx.arc(bx, by, r * 0.54, 0, Math.PI * 2);
+            ctx.fillStyle = item.color;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(bx - r * 0.16, by - r * 0.16, r * 0.16, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            ctx.fill();
+          });
+        } else {
+          // Rounded fruit body
+          const rx = item.kind === 'lemon' ? r * 1.1 : r * 0.96;
+          const ry = item.kind === 'lemon' ? r * 0.8 : r * 0.96;
+          const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.1);
+          grad.addColorStop(0, item.hi);
+          grad.addColorStop(0.55, item.color);
+          grad.addColorStop(1, '#220f1240');
+          ctx.beginPath();
+          ctx.ellipse(0, r * 0.06, rx, ry, item.kind === 'lemon' ? -0.35 : 0, 0, Math.PI * 2);
+          ctx.fillStyle = item.color;
+          ctx.fill();
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          // Leaf for apple/orange/plum
+          if (item.kind === 'apple' || item.kind === 'orange' || item.kind === 'plum') {
+            ctx.beginPath();
+            ctx.ellipse(r * 0.28, -r * 0.82, r * 0.38, r * 0.18, -0.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#53e072';
+            ctx.fill();
+          }
+
+          // Kiwi seeds ring
+          if (item.kind === 'kiwi') {
+            ctx.fillStyle = '#193311';
+            for (let i = 0; i < 6; i++) {
+              const a = (Math.PI * 2 * i) / 6;
+              ctx.beginPath();
+              ctx.arc(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45 + r * 0.05, r * 0.09, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Shine
+          ctx.beginPath();
+          ctx.arc(-r * 0.3, -r * 0.22, r * 0.2, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.55)';
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawSmoothSnake(alpha, biome) {
+        if (snake.length === 0) return;
+
+        // Build interpolated points from head to tail
+        const pts = [];
+        for (let i = 0; i < snake.length; i++) {
+          const cur = snake[i];
+          const prev = prevSnake[i] || prevSnake[prevSnake.length - 1] || cur;
+          const p = lerpGrid(prev, cur, alpha);
+          pts.push({
+            x: boardX + (p.x + 0.5) * cellSize,
+            y: boardY + (p.y + 0.5) * cellSize,
+            wrapped: p.wrapped
+          });
+        }
+
+        // Group into continuous segments (break on portal wrap-around)
+        const chains = [];
+        let currentChain = [pts[0]];
+        for (let i = 1; i < pts.length; i++) {
+          const a = pts[i - 1];
+          const b = pts[i];
+          if (Math.hypot(b.x - a.x, b.y - a.y) > cellSize * 2.2) {
+            chains.push(currentChain);
+            currentChain = [b];
+          } else {
+            currentChain.push(b);
+          }
+        }
+        chains.push(currentChain);
+
+        const bodyW = cellSize * 0.78;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Subtle soft shadow beneath the snake
+        ctx.strokeStyle = 'rgba(0,0,0,0.38)';
+        ctx.lineWidth = bodyW + 2;
+        for (const ch of chains) {
+          if (ch.length === 0) continue;
+          ctx.beginPath();
+          ctx.moveTo(ch[0].x, ch[0].y + 3);
+          for (let i = 1; i < ch.length; i++) ctx.lineTo(ch[i].x, ch[i].y + 3);
+          if (ch.length === 1) ctx.lineTo(ch[0].x + 0.01, ch[0].y + 3.01);
+          ctx.stroke();
+        }
+
+        // Outer body outline (darker border for crisp contrast)
+        ctx.strokeStyle = biome.snakeB;
+        ctx.lineWidth = bodyW;
+        for (const ch of chains) {
+          ctx.beginPath();
+          ctx.moveTo(ch[0].x, ch[0].y);
+          for (let i = 1; i < ch.length; i++) ctx.lineTo(ch[i].x, ch[i].y);
+          if (ch.length === 1) ctx.lineTo(ch[0].x + 0.01, ch[0].y + 0.01);
+          ctx.stroke();
+        }
+
+        // Bright smooth inner stripe
+        ctx.strokeStyle = biome.snakeA;
+        ctx.lineWidth = bodyW * 0.66;
+        for (const ch of chains) {
+          ctx.beginPath();
+          ctx.moveTo(ch[0].x, ch[0].y);
+          for (let i = 1; i < ch.length; i++) ctx.lineTo(ch[i].x, ch[i].y);
+          if (ch.length === 1) ctx.lineTo(ch[0].x + 0.01, ch[0].y + 0.01);
+          ctx.stroke();
+        }
+
+        // Smooth animated head
+        const headPt = pts[0];
+        const ang = Math.atan2(dir.y, dir.x);
+        ctx.translate(headPt.x, headPt.y);
+        ctx.rotate(ang);
+
+        // Tongue flicker when near food
+        const distToFood = Math.hypot(snake[0].x - food.x, snake[0].y - food.y);
+        if (state === 'playing' && distToFood < 3.6 && Math.sin(visualTime * 18) > 0.15) {
+          const tl = cellSize * 0.48;
+          ctx.strokeStyle = '#ff4d6d';
+          ctx.lineWidth = Math.max(1.5, cellSize * 0.07);
+          ctx.beginPath();
+          ctx.moveTo(cellSize * 0.34, 0);
+          ctx.lineTo(cellSize * 0.34 + tl, 0);
+          ctx.moveTo(cellSize * 0.34 + tl, 0);
+          ctx.lineTo(cellSize * 0.34 + tl + 4, -3.5);
+          ctx.moveTo(cellSize * 0.34 + tl, 0);
+          ctx.lineTo(cellSize * 0.34 + tl + 4, 3.5);
+          ctx.stroke();
+        }
+
+        // Head cap
+        ctx.fillStyle = biome.snakeA;
+        ctx.beginPath();
+        ctx.ellipse(cellSize * 0.04, 0, cellSize * 0.45, cellSize * 0.41, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eyes
+        const eyeOffX = cellSize * 0.14;
+        const eyeOffY = cellSize * 0.19;
+        const eyeR = cellSize * 0.115;
+        for (const side of [-1, 1]) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(eyeOffX, side * eyeOffY, eyeR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = biome.eye;
+          ctx.beginPath();
+          ctx.arc(eyeOffX + eyeR * 0.3, side * eyeOffY, eyeR * 0.56, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function render(alpha) {
+        const biome = getBiome(level);
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        if (shakeTime > 0) {
+          const m = shakeMag * (shakeTime / 0.28);
+          ctx.translate((Math.random() - 0.5) * m * 2, (Math.random() - 0.5) * m * 2);
+        }
+
+        // Board backdrop
+        roundRectPath(boardX - 4, boardY - 4, boardSize + 8, boardSize + 8, 14);
+        ctx.fillStyle = biome.bg;
+        ctx.fill();
+        ctx.lineWidth = hasOuterWalls ? 4 : 2;
+        ctx.strokeStyle = hasOuterWalls ? biome.wallTop : biome.border;
+        if (!hasOuterWalls) ctx.setLineDash([7, 7]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Clip inside board
+        ctx.save();
+        roundRectPath(boardX, boardY, boardSize, boardSize, 10);
+        ctx.clip();
+
+        // Soft checkerboard
+        for (let y = 0; y < GRID_ROWS; y++) {
+          for (let x = 0; x < GRID_COLS; x++) {
+            ctx.fillStyle = (x + y) % 2 === 0 ? biome.cellA : biome.cellB;
+            ctx.fillRect(boardX + x * cellSize, boardY + y * cellSize, cellSize + 0.4, cellSize + 0.4);
+          }
+        }
+
+        // Walls
+        for (const w of wallList) {
+          const wx = boardX + w.x * cellSize + 1;
+          const wy = boardY + w.y * cellSize + 1;
+          const ws = cellSize - 2;
+          roundRectPath(wx, wy, ws, ws, Math.max(4, cellSize * 0.22));
+          ctx.fillStyle = biome.wall;
+          ctx.fill();
+          roundRectPath(wx + 1.5, wy + 1.5, ws - 3, ws * 0.56, Math.max(3, cellSize * 0.16));
+          ctx.fillStyle = biome.wallTop;
+          ctx.fill();
+        }
+
+        // Food with gentle breathing + pop-in animation
+        const popScale = Math.min(1, food.spawnAnim * 1.6);
+        const pulse = 1 + Math.sin(visualTime * 5.2) * 0.08;
+        drawFood(food.x, food.y, food.typeIdx, popScale * pulse);
+
+        // Smooth Snake
+        drawSmoothSnake(state === 'playing' ? alpha : 1, biome);
+
+        ctx.restore();
+
+        // Swipe trail
+        if (swipeTrail.length > 1) {
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (let i = 1; i < swipeTrail.length; i++) {
+            const p0 = swipeTrail[i - 1];
+            const p1 = swipeTrail[i];
+            ctx.strokeStyle = `rgba(255,255,255,${p1.life * 0.35})`;
+            ctx.lineWidth = p1.life * 6;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Particles
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating score popups
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+        for (const pop of popups) {
+          ctx.globalAlpha = Math.max(0, pop.life);
+          ctx.fillStyle = '#00000080';
+          ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+        }
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function frame(now) {
+        if (!lastFrameTime) lastFrameTime = now;
+        const dtMs = Math.min(50, Math.max(0, now - lastFrameTime));
+        const dt = dtMs / 1000;
+        lastFrameTime = now;
+        visualTime += dt;
+
+        food.spawnAnim = Math.min(1, food.spawnAnim + dt * 3.5);
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.92;
+          p.vy *= 0.92;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Update popups
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pop = popups[i];
+          pop.y -= 34 * dt;
+          pop.life -= 1.25 * dt;
+          if (pop.life <= 0) popups.splice(i, 1);
+        }
+
+        // Update swipe trail
+        for (let i = swipeTrail.length - 1; i >= 0; i--) {
+          swipeTrail[i].life -= dt * 3.6;
+          if (swipeTrail[i].life <= 0) swipeTrail.splice(i, 1);
+        }
+
+        if (state === 'playing') {
+          accumulator += dtMs;
+          while (accumulator >= tickInterval && state === 'playing') {
+            accumulator -= tickInterval;
+            stepSimulation();
+          }
+        }
+
+        const alpha = Math.max(0, Math.min(1, accumulator / tickInterval));
+        render(alpha);
+        requestAnimationFrame(frame);
+      }
+
+      // Swipe / Drag Controls (works seamlessly on touch screens & mouse)
+      let ptrDown = false;
+      let ptrStartX = 0;
+      let ptrStartY = 0;
+      let swipeConsumed = false;
+      const SWIPE_THRESHOLD = 18;
+
+      function getCanvasPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      function handleSwipeStart(x, y) {
+        sfx.unlock();
+        ptrDown = true;
+        ptrStartX = x;
+        ptrStartY = y;
+        swipeConsumed = false;
+        const pos = getCanvasPos(x, y);
+        swipeTrail.push({ x: pos.x, y: pos.y, life: 1 });
+      }
+
+      function handleSwipeMove(x, y) {
+        if (!ptrDown) return;
+        const pos = getCanvasPos(x, y);
+        swipeTrail.push({ x: pos.x, y: pos.y, life: 0.9 });
+        if (swipeTrail.length > 18) swipeTrail.shift();
+
+        if (state !== 'playing') return;
+        const dx = x - ptrStartX;
+        const dy = y - ptrStartY;
+        if (Math.hypot(dx, dy) >= SWIPE_THRESHOLD) {
+          if (Math.abs(dx) > Math.abs(dy)) {
+            queueDirection(dx > 0 ? 'right' : 'left');
+          } else {
+            queueDirection(dy > 0 ? 'down' : 'up');
+          }
+          // Reset anchor so user can chain curved swipes without lifting finger!
+          ptrStartX = x;
+          ptrStartY = y;
+          swipeConsumed = true;
+        }
+      }
+
+      function handleSwipeEnd() {
+        ptrDown = false;
+        swipeConsumed = false;
+      }
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          const t = e.touches[0];
+          handleSwipeStart(t.clientX, t.clientY);
+        }
+        e.preventDefault();
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          const t = e.touches[0];
+          handleSwipeMove(t.clientX, t.clientY);
+        }
+        e.preventDefault();
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', () => handleSwipeEnd(), { passive: true });
+      canvas.addEventListener('touchcancel', () => handleSwipeEnd(), { passive: true });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') return;
+        handleSwipeStart(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        handleSwipeMove(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointerup', () => handleSwipeEnd());
+
+      // Keyboard controls
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowup' || k === 'w') { queueDirection('up'); e.preventDefault(); }
+        else if (k === 'arrowdown' || k === 's') { queueDirection('down'); e.preventDefault(); }
+        else if (k === 'arrowleft' || k === 'a') { queueDirection('left'); e.preventDefault(); }
+        else if (k === 'arrowright' || k === 'd') { queueDirection('right'); e.preventDefault(); }
+        else if (k === ' ' || k === 'p') {
+          if (state === 'playing' || state === 'paused') {
+            togglePause();
+            e.preventDefault();
+          }
+        } else if (k === 'enter') {
+          if (state === 'start') startGame();
+          else if (state === 'win') document.getElementById('btnNextLevel').click();
+          else if (state === 'gameover') document.getElementById('btnRetry').click();
+        }
+      });
+
+      // D-Pad buttons
+      dpad.querySelectorAll('button[data-dir]').forEach(btn => {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          sfx.unlock();
+          if (state === 'playing') queueDirection(btn.dataset.dir);
+        });
+      });
+
+      // Buttons wiring
+      document.getElementById('btnStartPlay').addEventListener('click', startGame);
+      document.getElementById('btnStartShuffle').addEventListener('click', () => {
+        sfx.unlock();
+        generateLevel(level, randomVariant + 1);
+      });
+
+      document.getElementById('btnSound').addEventListener('click', () => {
+        sfx.unlock();
+        sfx.enabled = !sfx.enabled;
+        save.sound = sfx.enabled;
+        persistSave();
+        updateSoundIcon();
+      });
+
+      document.getElementById('btnPause').addEventListener('click', togglePause);
+      document.getElementById('btnResume').addEventListener('click', togglePause);
+      document.getElementById('btnPauseRestart').addEventListener('click', () => {
+        score = levelScoreStart;
+        generateLevel(level, randomVariant);
+        startGame();
+      });
+      document.getElementById('btnPauseShuffle').addEventListener('click', () => {
+        score = levelScoreStart;
+        generateLevel(level, randomVariant + 1);
+        startGame();
+      });
+      document.getElementById('btnPauseLevels').addEventListener('click', openLevels);
+
+      document.getElementById('btnLevels').addEventListener('click', openLevels);
+      document.getElementById('btnCloseLevels').addEventListener('click', () => {
+        overlayLevels.classList.add('hidden');
+        if (state === 'paused') {
+          overlayPause.classList.remove('hidden');
+        }
+      });
+      document.getElementById('btnPickRandom').addEventListener('click', () => {
+        const rndLvl = 1 + Math.floor(Math.random() * TOTAL_LEVELS);
+        save.currentLevel = rndLvl;
+        persistSave();
+        generateLevel(rndLvl, Math.floor(Math.random() * 1000));
+        startGame();
+      });
+
+      document.getElementById('btnNextLevel').addEventListener('click', () => {
+        const nextLvl = level < TOTAL_LEVELS ? level + 1 : 1;
+        if (nextLvl === 1) score = 0;
+        generateLevel(nextLvl, 0);
+        startGame();
+      });
+      document.getElementById('btnWinReplay').addEventListener('click', () => {
+        score = levelScoreStart;
+        generateLevel(level, randomVariant);
+        startGame();
+      });
+
+      document.getElementById('btnRetry').addEventListener('click', () => {
+        score = levelScoreStart;
+        generateLevel(level, randomVariant);
+        startGame();
+      });
+      document.getElementById('btnOverShuffle').addEventListener('click', () => {
+        score = levelScoreStart;
+        generateLevel(level, randomVariant + 1);
+        startGame();
+      });
+
+      document.getElementById('btnRandomMap').addEventListener('click', () => {
+        sfx.unlock();
+        if (state === 'win' || state === 'gameover' || state === 'start') {
+          generateLevel(level, randomVariant + 1);
+        } else {
+          score = levelScoreStart;
+          generateLevel(level, randomVariant + 1);
+          startGame();
+        }
+      });
+
+      document.getElementById('btnToggleDpad').addEventListener('click', () => {
+        dpad.classList.toggle('show');
+        setTimeout(resizeCanvas, 20);
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.addEventListener('load', () => {
+        loadSave();
+        resizeCanvas();
+        generateLevel(save.currentLevel, 0);
+        lastFrameTime = performance.now();
+        requestAnimationFrame(frame);
+      });
+    })();
+  </script>
+</body>
+</html>

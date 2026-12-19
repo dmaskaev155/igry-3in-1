@@ -1,0 +1,1899 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Тонкие Стрелки 2000 — Фигуры и Зум</title>
+  <style>
+    :root {
+      --bg: #151824;
+      --surface: #1e2436;
+      --surface-2: #283049;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eef3fb;
+      --muted: #8f9bb3;
+      --emerald: #34d399;
+      --amber: #c98f45;
+      --danger: #ff4d6d;
+      --gold: #ffd166;
+      --dot: rgba(255, 255, 255, 0.08);
+      --shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+    }
+
+    body.light {
+      --bg: #f1f4f9;
+      --surface: #ffffff;
+      --surface-2: #e6ebf4;
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #111827;
+      --muted: #64748b;
+      --emerald: #059669;
+      --amber: #b45309;
+      --danger: #e11d48;
+      --gold: #d97706;
+      --dot: rgba(15, 23, 42, 0.11);
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      touch-action: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .app {
+      height: 100dvh;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)) 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Top Pill Bar matching screenshot vibe */
+    .hud-wrap {
+      position: relative;
+      padding-top: 14px;
+      flex-shrink: 0;
+    }
+
+    .diff-ribbon {
+      position: absolute;
+      top: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 12px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.4);
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    .diff-ribbon.easy {
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+    }
+
+    .diff-ribbon.mid {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+    }
+
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 9px 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lvl-text {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .hearts {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .heart {
+      width: 19px;
+      height: 19px;
+      color: var(--danger);
+      transition: transform 0.22s ease, opacity 0.22s ease;
+      filter: drop-shadow(0 2px 5px rgba(255, 77, 109, 0.35));
+    }
+
+    .heart.lost {
+      opacity: 0.18;
+      transform: scale(0.8);
+      filter: none;
+      color: var(--muted);
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn svg { width: 17px; height: 17px; display: block; }
+
+    /* Progress bar under HUD */
+    .progress-track {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    body.light .progress-track {
+      background: rgba(15, 23, 42, 0.09);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--amber));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Stage */
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      border-radius: 18px;
+      background: var(--bg);
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    canvas#gameCanvas:active {
+      cursor: grabbing;
+    }
+
+    .stage-meta {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .pill-tag {
+      background: rgba(30, 36, 54, 0.72);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.light .pill-tag {
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    /* Floating bottom-right ruler button (like screenshot) */
+    .fab-group {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 4;
+    }
+
+    .fab {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 800;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .fab:active { transform: scale(0.92); }
+    .fab.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+    .fab.gold {
+      color: var(--gold);
+      border-color: rgba(255, 209, 102, 0.35);
+    }
+
+    /* Bottom bar */
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .chip-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chip-btn:active { transform: scale(0.95); }
+
+    .zoom-hint {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(12, 15, 24, 0.66);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+
+    body.light .overlay {
+      background: rgba(241, 244, 249, 0.76);
+    }
+
+    .overlay.hidden { display: none; pointer-events: none; }
+
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      margin-bottom: 10px;
+    }
+
+    .card h1, .card h2 {
+      margin: 0 0 8px 0;
+      font-size: 25px;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      margin: 0 0 16px 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mini-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+
+    .mini-box .k {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .mini-box .v {
+      font-size: 16px;
+      font-weight: 800;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-row { display: flex; gap: 8px; }
+
+    .btn {
+      flex: 1;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:active { transform: scale(0.96); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--emerald), #10b981);
+      color: #052016;
+      border-color: transparent;
+    }
+    body.light .btn.primary { color: #ffffff; }
+
+    .levels-card {
+      max-width: 440px;
+      max-height: 82%;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      text-align: left;
+    }
+
+    .levels-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .levels-header h2 { font-size: 18px; margin: 0; }
+
+    .levels-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      overflow-y: auto;
+      padding-right: 4px;
+      flex: 1;
+      touch-action: pan-y;
+    }
+
+    .lvl-btn {
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .lvl-btn.active { border-color: var(--emerald); color: var(--emerald); }
+    .lvl-btn.done::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      position: absolute;
+      top: 5px;
+      right: 5px;
+    }
+  
+    .pager-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; }
+    .pager-btn { height:32px; padding:0 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:13px; font-weight:700; cursor:pointer; }
+    .pager-btn:disabled { opacity:0.35; cursor:default; }
+    .pager-label { font-size:12px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
+    
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="hud-wrap">
+      <div class="diff-ribbon" id="diffRibbon">Легко</div>
+      <header class="hud">
+        <div class="hud-left">
+          <button class="icon-btn" id="btnLevels" title="Уровни (1–2000)" aria-label="Уровни">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+          </button>
+          <span class="lvl-text" id="hudLevel">Lv.1</span>
+        </div>
+
+        <div class="hearts" id="hudHearts"></div>
+
+        <div class="hud-right">
+          <button class="icon-btn" id="btnPalette" title="Сменить стиль стрелок" aria-label="Палитра">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.47a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.47a2 2 0 00-1.34-2.23z"/>
+            </svg>
+          </button>
+          <button class="icon-btn" id="btnSound" title="Звук" aria-label="Звук">
+            <svg id="soundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            <svg id="soundOff" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+          <button class="icon-btn" id="btnRestart" title="Сначала" aria-label="Заново">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <polyline points="3 3 3 8 8 8"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <div class="stage-meta">
+        <span class="pill-tag" id="shapeTag">Краб</span>
+        <span class="pill-tag" id="leftTag">0 / 0</span>
+      </div>
+
+      <!-- Floating action buttons (Ruler, Hint, Zoom Reset) -->
+      <div class="fab-group">
+        <button class="fab gold" id="btnHint" title="Подсказка (показать свободную стрелку)" aria-label="Подсказка">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"/>
+            <path d="M10 22h4"/>
+            <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/>
+          </svg>
+        </button>
+        <button class="fab" id="btnGuides" title="Линейка — направляющие линии" aria-label="Линейка">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="8" rx="2" transform="rotate(-35 12 12)"/>
+            <line x1="8" y1="11" x2="9.5" y2="13"/>
+            <line x1="11" y1="9" x2="12.5" y2="11"/>
+            <line x1="14" y1="7" x2="15.5" y2="9"/>
+          </svg>
+        </button>
+        <button class="fab" id="btnResetZoom" title="Сбросить масштаб" aria-label="Сброс зума">1×</button>
+      </div>
+
+      <!-- Start Overlay -->
+      <div class="overlay" id="overlayStart">
+        <div class="card">
+          <div class="badge" id="startBadge">Фигура • Краб</div>
+          <h1>Тонкие Стрелки</h1>
+          <p>Головоломка из тонких изогнутых стрелок внутри фигур. Приближай двумя пальцами или колёсиком, нажимай на свободные стрелки и распутай всю фигуру.</p>
+          <div class="mini-stats">
+            <div class="mini-box">
+              <div class="k">Уровень</div>
+              <div class="v" id="startLvl">1</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Стрелок</div>
+              <div class="v" id="startCount">0</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Пройдено</div>
+              <div class="v" id="startDone">0/2000</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnPlay">Играть</button>
+            <button class="btn" id="btnShuffleStart">Рандом</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Win Overlay -->
+      <div class="overlay hidden" id="overlayWin">
+        <div class="card">
+          <div class="badge" style="color:var(--gold); border-color:rgba(255,209,102,0.35); background:rgba(255,209,102,0.12)">Фигура распутана!</div>
+          <h2 id="winTitle">Lv.1 пройден</h2>
+          <p id="winSub">Все стрелки выскользнули без тупиков.</p>
+          <div class="mini-stats">
+            <div class="mini-box">
+              <div class="k">Ошибки</div>
+              <div class="v" id="winMistakes">0</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Жизни</div>
+              <div class="v" id="winHearts">3/3</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Дальше</div>
+              <div class="v" id="winNext">2</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnNext">Следующий</button>
+            <button class="btn" id="btnWinReplay">Ещё раз</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fail Overlay -->
+      <div class="overlay hidden" id="overlayFail">
+        <div class="card">
+          <div class="badge" style="color:var(--danger); border-color:rgba(255,77,109,0.35); background:rgba(255,77,109,0.12)">Закончились жизни</div>
+          <h2>Не распуталось</h2>
+          <p>Увеличь фигуру и проверь линейкой, у каких стрелок прямой путь до края ничем не перекрыт.</p>
+          <div class="btn-row">
+            <button class="btn primary" id="btnRetry">Заново</button>
+            <button class="btn" id="btnFailShuffle">Другая фигура</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Levels Selector -->
+      <div class="overlay hidden" id="overlayLevels">
+        <div class="card levels-card">
+          <div class="levels-header">
+            <h2>Уровни (1–2000)</h2>
+            <button class="icon-btn" id="btnCloseLevels" aria-label="Закрыть">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+          <div class="levels-sub">
+            <span id="levelsSummary">Пройдено: 0 из 2000</span>
+            <button class="chip-btn" id="btnPickRandom">Случайный</button>
+          </div>
+          <div class="levels-grid" id="levelsGrid"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer-bar">
+      <div class="zoom-hint" id="zoomHint">Зум: 2 пальца / колёсико • Перетаскивание</div>
+      <div style="display:flex; gap:6px">
+        <button class="chip-btn" id="btnTheme">Тема</button>
+        <button class="chip-btn" id="btnNewMap">↻ Фигура</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const TOTAL_LEVELS = 2000;
+      const MAX_HEARTS = 3;
+      const STORAGE_KEY = 'arrow_flow_shapes_v2';
+
+      const DIRS = [
+        { dx: 0, dy: -1 },
+        { dx: 1, dy: 0 },
+        { dx: 0, dy: 1 },
+        { dx: -1, dy: 0 }
+      ];
+
+      // 3 crisp palettes: 0 = Screenshot Duo (Emerald + Bronze), 1 = Color Pop, 2 = Minimal Mono
+      const PALETTES = [
+        { name: 'Дуэт', colors: ['#34d399', '#c98f45'] },
+        { name: 'Цвет', colors: ['#34d399', '#38bdf8', '#a78bfa', '#fb7185', '#fbbf24', '#2dd4bf'] },
+        { name: 'Моно', colors: null }
+      ];
+
+      // Handcrafted recognizable silhouette masks
+      const SHAPE_MASKS = [
+        {
+          name: 'Краб',
+          rows: [
+            '.....###.###....',
+            '.....###.###....',
+            '.###.###.###.###',
+            '####.#######.###',
+            '####.#######.###',
+            '.###.#######.###',
+            '..##.#######.##.',
+            '..#############.',
+            '...###########..',
+            '....#########...',
+            '....#########...',
+            '...###.###.###..',
+            '...##..###..##..'
+          ]
+        },
+        {
+          name: 'Сердце',
+          rows: [
+            '..####...####..',
+            '.######.######.',
+            '###############',
+            '###############',
+            '###############',
+            '.#############.',
+            '..###########..',
+            '...#########...',
+            '....#######....',
+            '.....#####.....',
+            '......###......',
+            '.......#.......'
+          ]
+        },
+        {
+          name: 'Звезда',
+          rows: [
+            '......###......',
+            '......###......',
+            '.....#####.....',
+            '###############',
+            '.#############.',
+            '..###########..',
+            '...#########...',
+            '..###########..',
+            '..#####.#####..',
+            '.####.....####.',
+            '.##.........##.'
+          ]
+        },
+        {
+          name: 'Корона',
+          rows: [
+            '#......#......#',
+            '##....###....##',
+            '###..#####..###',
+            '####.#####.####',
+            '###############',
+            '###############',
+            '###############',
+            '.#############.',
+            '.#############.'
+          ]
+        },
+        {
+          name: 'Ракета',
+          rows: [
+            '......###......',
+            '.....#####.....',
+            '....#######....',
+            '....#######....',
+            '....##...##....',
+            '....#######....',
+            '....#######....',
+            '...#########...',
+            '..###########..',
+            '.#############.',
+            '.###..###..###.',
+            '.##...###...##.',
+            '......###......'
+          ]
+        },
+        {
+          name: 'Кот',
+          rows: [
+            '.##.......##.',
+            '.###.....###.',
+            '.####...####.',
+            '.###########.',
+            '#############',
+            '##.###.###.##',
+            '#############',
+            '####..#..####',
+            '.###########.',
+            '..#########..',
+            '..#########..',
+            '.###########.',
+            '.###.###.###.'
+          ]
+        },
+        {
+          name: 'Череп',
+          rows: [
+            '...#######...',
+            '.###########.',
+            '#############',
+            '#############',
+            '##...###...##',
+            '##...###...##',
+            '#############',
+            '.####.#.####.',
+            '..#########..',
+            '..##.#.#.##..',
+            '..##.#.#.##..'
+          ]
+        },
+        {
+          name: 'Щит',
+          rows: [
+            '###############',
+            '###############',
+            '###############',
+            '###############',
+            '.#############.',
+            '.#############.',
+            '..###########..',
+            '...#########...',
+            '....#######....',
+            '.....#####.....',
+            '......###......',
+            '.......#.......'
+          ]
+        },
+        {
+          name: 'Молния',
+          rows: [
+            '......######...',
+            '.....######....',
+            '....######.....',
+            '...######......',
+            '..###########..',
+            '.###########...',
+            '.....######....',
+            '....######.....',
+            '...######......',
+            '..######.......',
+            '.#####.........',
+            '.###...........'
+          ]
+        },
+        {
+          name: 'Робот',
+          rows: [
+            '......###......',
+            '.......#.......',
+            '..###########..',
+            '..###########..',
+            '..##..###..##..',
+            '..###########..',
+            '....#######....',
+            '.#############.',
+            '.#############.',
+            '###.#######.###',
+            '###.#######.###',
+            '....###.###....',
+            '...####.####...'
+          ]
+        },
+        {
+          name: 'Бабочка',
+          rows: [
+            '.####.....####.',
+            '######...######',
+            '#######.#######',
+            '#######.#######',
+            '.######.######.',
+            '..#####.#####..',
+            '...###...###...',
+            '..#####.#####..',
+            '.######.######.',
+            '.#####...#####.',
+            '..###.....###..'
+          ]
+        },
+        {
+          name: 'Кубок',
+          rows: [
+            '..###########..',
+            '###############',
+            '##.#########.##',
+            '##.#########.##',
+            '.##.#######.##.',
+            '..###########..',
+            '...#########...',
+            '.....#####.....',
+            '......###......',
+            '......###......',
+            '....#######....',
+            '...#########...'
+          ]
+        }
+      ];
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // Procedural symmetrical silhouette generator for endless unique shapes!
+      function generateSymmetricShape(w, h, rng) {
+        const half = Math.ceil(w / 2);
+        const grid = Array.from({ length: h }, () => Array(w).fill(false));
+
+        // Seed 3–5 mirrored ovals/blobs to form a cohesive creature/emblem/totem
+        const blobs = 3 + Math.floor(rng() * 3);
+        for (let b = 0; b < blobs; b++) {
+          const cx = rng() * (half - 1);
+          const cy = 1 + rng() * (h - 2);
+          const rx = 2.0 + rng() * (half * 0.65);
+          const ry = 2.0 + rng() * (h * 0.28);
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < half; x++) {
+              const dx = (x - cx) / rx;
+              const dy = (y - cy) / ry;
+              if (dx * dx + dy * dy <= 1.0) {
+                grid[y][x] = true;
+                grid[y][w - 1 - x] = true;
+              }
+            }
+          }
+        }
+
+        // Guarantee vertical spine connectivity so it's one crisp silhouette
+        const midX = Math.floor(w / 2);
+        for (let y = 2; y < h - 2; y++) {
+          grid[y][midX] = true;
+          if (w % 2 === 0) grid[y][midX - 1] = true;
+        }
+
+        const names = ['Тотем', 'Артефакт', 'Жук', 'Страж', 'Корабль', 'Маска', 'Снежинка', 'Кристалл'];
+        return {
+          name: names[Math.floor(rng() * names.length)],
+          grid,
+          cols: w,
+          rows: h
+        };
+      }
+
+      function maskFromPreset(preset) {
+        const h = preset.rows.length;
+        const w = Math.max(...preset.rows.map(r => r.length));
+        const grid = Array.from({ length: h }, (_, y) =>
+          Array.from({ length: w }, (_, x) => preset.rows[y][x] === '#')
+        );
+        return { name: preset.name, grid, cols: w, rows: h };
+      }
+
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+        unlock() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        }
+        tone(f0, f1, dur, type = 'sine', vol = 0.07, delay = 0) {
+          if (!this.enabled || !this.ctx) return;
+          const t = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f0, t);
+          if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        }
+        slide(combo) {
+          const base = 380 + Math.min(combo, 14) * 26;
+          this.tone(base, base * 1.65, 0.14, 'sine', 0.07, 0);
+        }
+        bump() { this.tone(170, 72, 0.14, 'sawtooth', 0.065, 0); }
+        hint() { this.tone(660, 920, 0.12, 'sine', 0.055, 0); }
+        win() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.tone(n, n, 0.24, 'triangle', 0.075, i * 0.08));
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      // DOM
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+      const hudLevel = document.getElementById('hudLevel');
+      const diffRibbon = document.getElementById('diffRibbon');
+      const hudHearts = document.getElementById('hudHearts');
+      const progressFill = document.getElementById('progressFill');
+      const shapeTag = document.getElementById('shapeTag');
+      const leftTag = document.getElementById('leftTag');
+      const zoomHint = document.getElementById('zoomHint');
+      const btnResetZoom = document.getElementById('btnResetZoom');
+      const btnGuides = document.getElementById('btnGuides');
+
+      const overlayStart = document.getElementById('overlayStart');
+      const overlayWin = document.getElementById('overlayWin');
+      const overlayFail = document.getElementById('overlayFail');
+      const overlayLevels = document.getElementById('overlayLevels');
+      const levelsGrid = document.getElementById('levelsGrid');
+
+      const heartEls = [];
+      for (let i = 0; i < MAX_HEARTS; i++) {
+        const span = document.createElement('span');
+        span.className = 'heart';
+        span.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" width="19" height="19"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+        hudHearts.appendChild(span);
+        heartEls.push(span);
+      }
+
+      // Save
+      let save = { currentLevel: 1, completed: [], sound: true, light: false, palette: 0, guides: false };
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') {
+              save.currentLevel = Math.min(TOTAL_LEVELS, Math.max(1, Number(p.currentLevel) || 1));
+              save.completed = Array.isArray(p.completed) ? p.completed.filter(n => n >= 1 && n <= TOTAL_LEVELS) : [];
+              save.sound = p.sound !== false;
+              save.light = Boolean(p.light);
+              save.palette = Math.min(PALETTES.length - 1, Math.max(0, Number(p.palette) || 0));
+              save.guides = Boolean(p.guides);
+            }
+          }
+        } catch (e) {}
+        sfx.enabled = save.sound;
+        document.body.classList.toggle('light', save.light);
+        document.getElementById('soundOn').style.display = sfx.enabled ? 'block' : 'none';
+        document.getElementById('soundOff').style.display = sfx.enabled ? 'none' : 'block';
+        btnGuides.classList.toggle('active', save.guides);
+      }
+      function persistSave() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (e) {}
+      }
+
+      // Game State
+      let state = 'start';
+      let level = 1;
+      let variant = 0;
+      let shapeCols = 16;
+      let shapeRows = 13;
+      let shapeName = 'Краб';
+      let totalArrows = 0;
+      let hearts = MAX_HEARTS;
+      let combo = 0;
+      let arrows = [];
+      let sliding = [];
+      let hoveredId = -1;
+      let hintId = -1;
+      let hintTimer = 0;
+      let visualTime = 0;
+      let lastTime = 0;
+
+      // Board & Camera (Pinch-to-Zoom & Pan)
+      let viewW = 400, viewH = 400;
+      let baseCell = 22, baseX = 0, baseY = 0;
+      let camScale = 1, camX = 0, camY = 0;
+      const MIN_ZOOM = 1;
+      const MAX_ZOOM = 3.8;
+
+      function getHeadDir(cells) {
+        const n = cells.length;
+        return {
+          dx: cells[n - 1].x - cells[n - 2].x,
+          dy: cells[n - 1].y - cells[n - 2].y
+        };
+      }
+
+      function isArrowClear(arrow, activeList, cols, rows) {
+        const head = arrow.cells[arrow.cells.length - 1];
+        const dir = getHeadDir(arrow.cells);
+        const occ = new Set();
+        for (const a of activeList) {
+          for (const c of a.cells) {
+            if (a.id === arrow.id && c.x === head.x && c.y === head.y) continue;
+            occ.add(c.x + ',' + c.y);
+          }
+        }
+        let cx = head.x + dir.dx;
+        let cy = head.y + dir.dy;
+        while (cx >= 0 && cy >= 0 && cx < cols && cy < rows) {
+          if (occ.has(cx + ',' + cy)) return false;
+          cx += dir.dx;
+          cy += dir.dy;
+        }
+        return true;
+      }
+
+      function generateLevel(lvl, varSeed = 0) {
+        level = Math.min(TOTAL_LEVELS, Math.max(1, lvl));
+        variant = varSeed;
+        const rng = mulberry32((level * 92821 + variant * 68917 + 123456) >>> 0);
+
+        // Alternate between handcrafted iconic silhouettes and symmetrical procedural shapes!
+        let mask;
+        if (varSeed === 0 && (level === 1 || level % 2 === 1)) {
+          const preset = SHAPE_MASKS[Math.floor((level - 1) / 2) % SHAPE_MASKS.length];
+          mask = maskFromPreset(preset);
+        } else if (varSeed > 0 && varSeed % 2 === 1) {
+          mask = maskFromPreset(SHAPE_MASKS[Math.floor(rng() * SHAPE_MASKS.length)]);
+        } else {
+          const size = Math.min(18, 12 + Math.floor(level / 18));
+          mask = generateSymmetricShape(size, size, rng);
+        }
+
+        shapeCols = mask.cols;
+        shapeRows = mask.rows;
+        shapeName = mask.name;
+
+        const used = Array.from({ length: shapeRows }, (_, y) =>
+          Array.from({ length: shapeCols }, (_, x) => !mask.grid[y][x])
+        );
+
+        const coords = [];
+        for (let y = 0; y < shapeRows; y++) {
+          for (let x = 0; x < shapeCols; x++) {
+            if (mask.grid[y][x]) coords.push({ x, y });
+          }
+        }
+        // Shuffle starting points for organic packing
+        for (let i = coords.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [coords[i], coords[j]] = [coords[j], coords[i]];
+        }
+
+        // Tighter, longer winding arrows as level increases
+        const maxLen = Math.min(11, 5 + Math.floor(level / 15));
+        const raw = [];
+        let colorToggle = 0;
+
+        for (const start of coords) {
+          if (used[start.y][start.x]) continue;
+          const path = [start];
+          used[start.y][start.x] = true;
+          const targetLen = 2 + Math.floor(rng() * (maxLen - 1));
+          let prevDir = null;
+
+          while (path.length < targetLen) {
+            const cur = path[path.length - 1];
+            const options = [];
+            for (const d of DIRS) {
+              const nx = cur.x + d.dx;
+              const ny = cur.y + d.dy;
+              if (nx >= 0 && ny >= 0 && nx < shapeCols && ny < shapeRows && !used[ny][nx]) {
+                // Favor straight segments mixed with crisp bends like the screenshot
+                const w = prevDir && prevDir.dx === d.dx && prevDir.dy === d.dy ? 2 : 1;
+                for (let k = 0; k < w; k++) options.push({ x: nx, y: ny, d });
+              }
+            }
+            if (options.length === 0) break;
+            const pick = options[Math.floor(rng() * options.length)];
+            used[pick.y][pick.x] = true;
+            path.push({ x: pick.x, y: pick.y });
+            prevDir = pick.d;
+          }
+
+          if (path.length >= 2) {
+            raw.push({
+              id: raw.length + 1,
+              cells: path,
+              colorIdx: colorToggle++,
+              bumpTime: 0,
+              errorFlash: 0,
+              tried: false
+            });
+          } else {
+            used[start.y][start.x] = false;
+          }
+        }
+
+        // Guarantee 100% solvability via iterative peeling (forward or reversed orientation)
+        const remaining = raw.slice();
+        const solvable = [];
+        while (remaining.length > 0) {
+          let found = false;
+          for (let i = remaining.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+          }
+          for (let i = 0; i < remaining.length; i++) {
+            const a = remaining[i];
+            const fwd = isArrowClear(a, remaining, shapeCols, shapeRows);
+            const revObj = { ...a, cells: a.cells.slice().reverse() };
+            const rev = isArrowClear(revObj, remaining, shapeCols, shapeRows);
+            if (fwd || rev) {
+              solvable.push(fwd && rev ? (rng() < 0.5 ? a : revObj) : (fwd ? a : revObj));
+              remaining.splice(i, 1);
+              found = true;
+              break;
+            }
+          }
+          if (!found) remaining.pop();
+        }
+
+        arrows = solvable;
+        totalArrows = arrows.length;
+        sliding = [];
+        hearts = MAX_HEARTS;
+        combo = 0;
+        hoveredId = -1;
+        hintId = -1;
+        hintTimer = 0;
+
+        // Reset camera on new level
+        resetCamera();
+        updateDifficultyBadge();
+        resizeCanvas();
+        updateHUD();
+      }
+
+      function updateDifficultyBadge() {
+        let label = 'Легко';
+        diffRibbon.className = 'diff-ribbon easy';
+        if (totalArrows >= 22 || level >= 20) {
+          label = 'Средне';
+          diffRibbon.className = 'diff-ribbon mid';
+        }
+        if (totalArrows >= 34 || level >= 45) {
+          label = 'Сложно';
+          diffRibbon.className = 'diff-ribbon';
+        }
+        diffRibbon.textContent = label;
+      }
+
+      function updateHUD() {
+        hudLevel.textContent = `Lv.${level}`;
+        shapeTag.textContent = shapeName;
+        const done = totalArrows - arrows.length;
+        leftTag.textContent = `${done} / ${totalArrows}`;
+        progressFill.style.width = totalArrows > 0 ? `${(done / totalArrows) * 100}%` : '0%';
+        heartEls.forEach((el, i) => el.classList.toggle('lost', i >= hearts));
+
+        document.getElementById('startBadge').textContent = `Фигура • ${shapeName}`;
+        document.getElementById('startLvl').textContent = String(level);
+        document.getElementById('startCount').textContent = String(totalArrows);
+        document.getElementById('startDone').textContent = `${save.completed.length}/${TOTAL_LEVELS}`;
+        document.getElementById('levelsSummary').textContent = `Пройдено: ${save.completed.length} из ${TOTAL_LEVELS}`;
+        btnResetZoom.textContent = camScale > 1.05 ? `${camScale.toFixed(1)}×` : '1×';
+      }
+
+      function hideOverlays() {
+        overlayStart.classList.add('hidden');
+        overlayWin.classList.add('hidden');
+        overlayFail.classList.add('hidden');
+        overlayLevels.classList.add('hidden');
+      }
+
+      function startGame() {
+        sfx.unlock();
+        hideOverlays();
+        state = 'playing';
+      }
+
+      function resetCamera() {
+        camScale = 1;
+        camX = 0;
+        camY = 0;
+        btnResetZoom.textContent = '1×';
+      }
+
+      function clampCamera() {
+        if (camScale <= 1.01) {
+          camScale = 1;
+          camX = 0;
+          camY = 0;
+          return;
+        }
+        const boardW = shapeCols * baseCell * camScale;
+        const boardH = shapeRows * baseCell * camScale;
+        const maxPanX = Math.max(80, boardW * 0.55);
+        const maxPanY = Math.max(80, boardH * 0.55);
+        camX = Math.max(-maxPanX, Math.min(maxPanX, camX));
+        camY = Math.max(-maxPanY, Math.min(maxPanY, camY));
+      }
+
+      function zoomAt(screenX, screenY, factor) {
+        const oldScale = camScale;
+        const newScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, oldScale * factor));
+        const ratio = newScale / oldScale;
+        const cx = viewW / 2;
+        const cy = viewH / 2;
+        const dx = screenX - cx - camX;
+        const dy = screenY - cy - camY;
+        camX -= dx * (ratio - 1);
+        camY -= dy * (ratio - 1);
+        camScale = newScale;
+        clampCamera();
+        btnResetZoom.textContent = camScale > 1.05 ? `${camScale.toFixed(1)}×` : '1×';
+      }
+
+      function screenToWorld(sx, sy) {
+        const cx = viewW / 2;
+        const cy = viewH / 2;
+        return {
+          x: (sx - cx - camX) / camScale + cx,
+          y: (sy - cy - camY) / camScale + cy
+        };
+      }
+
+      function gridToWorld(c) {
+        return {
+          x: baseX + (c.x + 0.5) * baseCell,
+          y: baseY + (c.y + 0.5) * baseCell
+        };
+      }
+
+      function getArrowColor(arrow) {
+        const pal = PALETTES[save.palette];
+        if (!pal.colors) {
+          return save.light ? '#1e293b' : '#e2e8f0';
+        }
+        return pal.colors[arrow.colorIdx % pal.colors.length];
+      }
+
+      function samplePolylineWindow(points, startDist, windowLen) {
+        const segLens = [];
+        let total = 0;
+        for (let i = 1; i < points.length; i++) {
+          const d = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+          segLens.push(d);
+          total += d;
+        }
+        const s0 = Math.max(0, startDist);
+        const s1 = Math.min(total, startDist + windowLen);
+        if (s1 <= s0 + 0.5) return [];
+
+        function ptAt(dist) {
+          let acc = 0;
+          for (let i = 0; i < segLens.length; i++) {
+            const sl = segLens[i];
+            if (dist <= acc + sl || i === segLens.length - 1) {
+              const t = sl > 0 ? Math.max(0, Math.min(1, (dist - acc) / sl)) : 0;
+              return {
+                x: points[i].x + (points[i + 1].x - points[i].x) * t,
+                y: points[i].y + (points[i + 1].y - points[i].y) * t
+              };
+            }
+            acc += sl;
+          }
+          return points[points.length - 1];
+        }
+
+        const out = [ptAt(s0)];
+        let acc = 0;
+        for (let i = 0; i < segLens.length; i++) {
+          acc += segLens[i];
+          if (acc > s0 && acc < s1) out.push({ x: points[i + 1].x, y: points[i + 1].y });
+        }
+        out.push(ptAt(s1));
+        return out;
+      }
+
+      function tryTapArrow(arrow) {
+        if (!arrow || state !== 'playing') return;
+        sfx.unlock();
+        if (isArrowClear(arrow, arrows, shapeCols, shapeRows)) {
+          arrows = arrows.filter(a => a.id !== arrow.id);
+          const pts = arrow.cells.map(gridToWorld);
+          const head = pts[pts.length - 1];
+          const d = getHeadDir(arrow.cells);
+          const exitDist = Math.max(viewW, viewH) * 1.4 + baseCell * 12;
+          pts.push({ x: head.x + d.dx * exitDist, y: head.y + d.dy * exitDist });
+
+          const bodyLen = (arrow.cells.length - 1) * baseCell;
+          sliding.push({
+            pts,
+            bodyLen,
+            offset: 0,
+            speed: baseCell * 14,
+            accel: baseCell * 46,
+            maxDist: bodyLen + exitDist * 0.9,
+            color: getArrowColor(arrow)
+          });
+
+          combo++;
+          hintId = -1;
+          sfx.slide(combo);
+          updateHUD();
+
+          if (arrows.length === 0) {
+            setTimeout(() => {
+              if (state === 'playing' && arrows.length === 0) triggerWin();
+            }, 380);
+          }
+        } else {
+          combo = 0;
+          arrow.bumpTime = 0.28;
+          arrow.errorFlash = 1;
+          arrow.tried = true;
+          hearts = Math.max(0, hearts - 1);
+          sfx.bump();
+          updateHUD();
+
+          if (hearts <= 0) {
+            setTimeout(() => {
+              if (state === 'playing' && hearts <= 0) {
+                state = 'fail';
+                overlayFail.classList.remove('hidden');
+              }
+            }, 260);
+          }
+        }
+      }
+
+      function triggerWin() {
+        state = 'win';
+        sfx.win();
+        if (!save.completed.includes(level)) save.completed.push(level);
+        save.currentLevel = level < TOTAL_LEVELS ? level + 1 : 1;
+        persistSave();
+        updateHUD();
+
+        const isLast = level === TOTAL_LEVELS;
+        document.getElementById('winTitle').textContent = isLast ? 'Все 2000 уровней!' : `Lv.${level} пройден`;
+        document.getElementById('winMistakes').textContent = String(MAX_HEARTS - hearts);
+        document.getElementById('winHearts').textContent = `${hearts}/${MAX_HEARTS}`;
+        document.getElementById('winNext').textContent = isLast ? '1' : String(level + 1);
+        document.getElementById('btnNext').textContent = isLast ? 'Сначала' : 'Следующий';
+        overlayWin.classList.remove('hidden');
+      }
+
+      
+      let lvlPage = 0;
+      const PAGE_SIZE = 100;
+      function ensurePagerUI() {
+        let bar = document.getElementById('lvlPagerBar');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'lvlPagerBar';
+          bar.className = 'pager-bar';
+          bar.innerHTML = '<button class="pager-btn" id="pgPrev">◄</button><span class="pager-label" id="pgLabel">1–100</span><button class="pager-btn" id="pgNext">►</button>';
+          levelsGrid.parentNode.insertBefore(bar, levelsGrid);
+          bar.querySelector('#pgPrev').addEventListener('click', () => {
+            if (lvlPage > 0) { lvlPage--; drawLevelsPage(); }
+          });
+          bar.querySelector('#pgNext').addEventListener('click', () => {
+            const maxPage = Math.ceil(TOTAL_LEVELS / PAGE_SIZE) - 1;
+            if (lvlPage < maxPage) { lvlPage++; drawLevelsPage(); }
+          });
+        }
+      }
+      function renderLevelsGrid() {
+        lvlPage = Math.floor((level - 1) / PAGE_SIZE);
+        ensurePagerUI();
+        drawLevelsPage();
+      }
+      function drawLevelsPage() {
+        levelsGrid.innerHTML = '';
+        const start = lvlPage * PAGE_SIZE + 1;
+        const end = Math.min(TOTAL_LEVELS, start + PAGE_SIZE - 1);
+        const maxPage = Math.ceil(TOTAL_LEVELS / PAGE_SIZE) - 1;
+        const lbl = document.getElementById('pgLabel');
+        if (lbl) lbl.textContent = start + '–' + end;
+        const pPrev = document.getElementById('pgPrev');
+        const pNext = document.getElementById('pgNext');
+        if (pPrev) pPrev.disabled = lvlPage <= 0;
+        if (pNext) pNext.disabled = lvlPage >= maxPage;
+        const doneSet = new Set(save.completed);
+        for (let i = start; i <= end; i++) {
+          const b = document.createElement('button');
+          b.className = 'lvl-btn';
+          if (i === level) b.classList.add('active');
+          if (doneSet.has(i)) b.classList.add('done');
+          b.textContent = String(i);
+          b.addEventListener('click', () => {
+            sfx.unlock();
+            save.currentLevel = i;
+            persistSave();
+            if (typeof levelScoreStart !== 'undefined') score = levelScoreStart;
+            generateLevel(i, 0);
+            startGame();
+          });
+          levelsGrid.appendChild(b);
+        }
+      }
+    
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = Math.max(200, Math.floor(rect.width));
+        viewH = Math.max(200, Math.floor(rect.height));
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const padX = 28;
+        const padY = 44;
+        baseCell = Math.min((viewW - padX * 2) / shapeCols, (viewH - padY * 2) / shapeRows);
+        const bw = shapeCols * baseCell;
+        const bh = shapeRows * baseCell;
+        baseX = (viewW - bw) / 2;
+        baseY = (viewH - bh) / 2;
+      }
+
+      function strokeThinArrow(pts, color, lineWidth) {
+        if (pts.length < 2) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const r = Math.min(baseCell * 0.28, 7);
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length - 1; i++) {
+          const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1];
+          const d1 = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+          const d2 = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          ctx.arcTo(p1.x, p1.y, p2.x, p2.y, Math.min(r, d1 * 0.45, d2 * 0.45));
+        }
+        ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        ctx.stroke();
+
+        // Crisp slender arrowhead
+        const end = pts[pts.length - 1];
+        const prev = pts[pts.length - 2];
+        const ang = Math.atan2(end.y - prev.y, end.x - prev.x);
+        const hl = Math.max(4.5, baseCell * 0.34);
+        const spread = 0.58;
+        ctx.beginPath();
+        ctx.moveTo(end.x - Math.cos(ang - spread) * hl, end.y - Math.sin(ang - spread) * hl);
+        ctx.lineTo(end.x, end.y);
+        ctx.lineTo(end.x - Math.cos(ang + spread) * hl, end.y - Math.sin(ang + spread) * hl);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        const cx = viewW / 2;
+        const cy = viewH / 2;
+        ctx.translate(cx + camX, cy + camY);
+        ctx.scale(camScale, camScale);
+        ctx.translate(-cx, -cy);
+
+        const styles = getComputedStyle(document.body);
+        const dotColor = styles.getPropertyValue('--dot').trim() || 'rgba(255,255,255,0.08)';
+        const danger = styles.getPropertyValue('--danger').trim() || '#ff4d6d';
+        const gold = styles.getPropertyValue('--gold').trim() || '#ffd166';
+
+        // Thin precision line width (looks crisp like screenshot!)
+        const baseW = Math.max(1.9, Math.min(3.8, baseCell * 0.145));
+
+        // Optional ruler guidelines
+        if (save.guides) {
+          ctx.save();
+          ctx.setLineDash([3, 5]);
+          ctx.lineWidth = Math.max(0.8, 1 / camScale);
+          ctx.strokeStyle = save.light ? 'rgba(14,165,233,0.35)' : 'rgba(56,189,248,0.28)';
+          for (const a of arrows) {
+            const h = gridToWorld(a.cells[a.cells.length - 1]);
+            const d = getHeadDir(a.cells);
+            ctx.beginPath();
+            ctx.moveTo(h.x, h.y);
+            ctx.lineTo(h.x + d.dx * Math.max(viewW, viewH), h.y + d.dy * Math.max(viewW, viewH));
+            ctx.stroke();
+          }
+          ctx.restore();
+        } else {
+          // Subtle dots behind active arrows
+          ctx.fillStyle = dotColor;
+          for (const a of arrows) {
+            for (const c of a.cells) {
+              const p = gridToWorld(c);
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, Math.max(0.9, baseCell * 0.06), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Draw active arrows
+        for (const a of arrows) {
+          let pts = a.cells.map(gridToWorld);
+          let col = getArrowColor(a);
+          let lw = baseW;
+
+          if (a.tried || a.errorFlash > 0.05) col = danger;
+          if (a.id === hoveredId && state === 'playing') lw = baseW * 1.55;
+
+          if (a.bumpTime > 0) {
+            const p = Math.sin((a.bumpTime / 0.28) * Math.PI);
+            const d = getHeadDir(a.cells);
+            const shift = baseCell * 0.28 * p;
+            pts = pts.map(pt => ({ x: pt.x + d.dx * shift, y: pt.y + d.dy * shift }));
+          }
+
+          if (a.id === hintId && hintTimer > 0) {
+            col = gold;
+            lw = baseW * (1.45 + Math.sin(visualTime * 10) * 0.2);
+            const h = pts[pts.length - 1];
+            const d = getHeadDir(a.cells);
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = gold;
+            ctx.lineWidth = Math.max(1.2, baseW * 0.8);
+            ctx.globalAlpha = 0.72;
+            ctx.beginPath();
+            ctx.moveTo(h.x, h.y);
+            ctx.lineTo(h.x + d.dx * Math.max(viewW, viewH), h.y + d.dy * Math.max(viewW, viewH));
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          strokeThinArrow(pts, col, lw);
+        }
+
+        // Draw sliding arrows unwinding off screen
+        for (const s of sliding) {
+          const win = samplePolylineWindow(s.pts, s.offset, s.bodyLen);
+          if (win.length >= 2) {
+            strokeThinArrow(win, s.color, baseW * 1.25);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      function frame(now) {
+        if (!lastTime) lastTime = now;
+        const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+        lastTime = now;
+        visualTime += dt;
+
+        if (hintTimer > 0) hintTimer = Math.max(0, hintTimer - dt);
+
+        for (const a of arrows) {
+          if (a.bumpTime > 0) a.bumpTime = Math.max(0, a.bumpTime - dt);
+          if (a.errorFlash > 0) a.errorFlash = Math.max(0, a.errorFlash - dt * 3);
+        }
+
+        for (let i = sliding.length - 1; i >= 0; i--) {
+          const s = sliding[i];
+          s.speed += s.accel * dt;
+          s.offset += s.speed * dt;
+          if (s.offset >= s.maxDist) sliding.splice(i, 1);
+        }
+
+        render();
+        requestAnimationFrame(frame);
+      }
+
+      function distToSeg(px, py, ax, ay, bx, by) {
+        const dx = bx - ax, dy = by - ay;
+        const lenSq = dx * dx + dy * dy;
+        let t = lenSq > 0 ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      }
+
+      function findArrowAtScreen(sx, sy) {
+        const wp = screenToWorld(sx, sy);
+        const maxDist = Math.max(baseCell * 0.52, 11 / camScale);
+        let best = null, bestD = maxDist;
+        for (const a of arrows) {
+          const pts = a.cells.map(gridToWorld);
+          for (let i = 1; i < pts.length; i++) {
+            const d = distToSeg(wp.x, wp.y, pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+            if (d < bestD) { bestD = d; best = a; }
+          }
+        }
+        return best;
+      }
+
+      // Unified Pointer + Touch Pinch-to-Zoom & Pan
+      const activePointers = new Map();
+      let downPos = null;
+      let movedTooFar = false;
+      let lastPinchDist = 0;
+      let lastPinchMid = null;
+      let lastTapTime = 0;
+
+      function localXY(clientX, clientY) {
+        const r = canvas.getBoundingClientRect();
+        return { x: clientX - r.left, y: clientY - r.top };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state !== 'playing') return;
+        canvas.setPointerCapture(e.pointerId);
+        const pt = localXY(e.clientX, e.clientY);
+        activePointers.set(e.pointerId, pt);
+
+        if (activePointers.size === 1) {
+          downPos = pt;
+          movedTooFar = false;
+          lastPinchDist = 0;
+        } else if (activePointers.size === 2) {
+          movedTooFar = true;
+          const [p1, p2] = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          lastPinchMid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = localXY(e.clientX, e.clientY);
+
+        if (activePointers.has(e.pointerId)) {
+          const prev = activePointers.get(e.pointerId);
+          activePointers.set(e.pointerId, pt);
+
+          if (activePointers.size === 2) {
+            const [p1, p2] = Array.from(activePointers.values());
+            const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+            if (lastPinchDist > 8) {
+              zoomAt(mid.x, mid.y, dist / lastPinchDist);
+            }
+            if (lastPinchMid) {
+              camX += mid.x - lastPinchMid.x;
+              camY += mid.y - lastPinchMid.y;
+              clampCamera();
+            }
+            lastPinchDist = dist;
+            lastPinchMid = mid;
+            movedTooFar = true;
+            return;
+          }
+
+          if (activePointers.size === 1 && downPos) {
+            if (Math.hypot(pt.x - downPos.x, pt.y - downPos.y) > 7) {
+              movedTooFar = true;
+            }
+            if (movedTooFar && camScale > 1.02) {
+              camX += pt.x - prev.x;
+              camY += pt.y - prev.y;
+              clampCamera();
+            }
+          }
+        } else if (e.pointerType !== 'touch' && state === 'playing') {
+          const a = findArrowAtScreen(pt.x, pt.y);
+          hoveredId = a ? a.id : -1;
+        }
+      });
+
+      function onPointerUp(e) {
+        const pt = localXY(e.clientX, e.clientY);
+        if (activePointers.size === 1 && !movedTooFar && state === 'playing') {
+          const arrow = findArrowAtScreen(pt.x, pt.y);
+          if (arrow) {
+            tryTapArrow(arrow);
+          } else {
+            // Double tap empty space resets zoom
+            const now = performance.now();
+            if (now - lastTapTime < 300) resetCamera();
+            lastTapTime = now;
+          }
+        }
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) {
+          lastPinchDist = 0;
+          lastPinchMid = null;
+        }
+        if (activePointers.size === 0) downPos = null;
+      }
+
+      canvas.addEventListener('pointerup', onPointerUp);
+      canvas.addEventListener('pointercancel', onPointerUp);
+      canvas.addEventListener('pointerleave', () => { hoveredId = -1; });
+
+      // Mouse wheel zoom on PC
+      canvas.addEventListener('wheel', (e) => {
+        if (state !== 'playing') return;
+        e.preventDefault();
+        const pt = localXY(e.clientX, e.clientY);
+        const factor = e.deltaY < 0 ? 1.15 : 0.87;
+        zoomAt(pt.x, pt.y, factor);
+      }, { passive: false });
+
+      // Buttons
+      document.getElementById('btnPlay').addEventListener('click', startGame);
+      document.getElementById('btnShuffleStart').addEventListener('click', () => {
+        sfx.unlock();
+        generateLevel(level, variant + 1);
+      });
+      document.getElementById('btnRestart').addEventListener('click', () => {
+        sfx.unlock();
+        generateLevel(level, variant);
+        startGame();
+      });
+      document.getElementById('btnRetry').addEventListener('click', () => {
+        generateLevel(level, variant);
+        startGame();
+      });
+      document.getElementById('btnFailShuffle').addEventListener('click', () => {
+        generateLevel(level, variant + 1);
+        startGame();
+      });
+      document.getElementById('btnNext').addEventListener('click', () => {
+        generateLevel(level < TOTAL_LEVELS ? level + 1 : 1, 0);
+        startGame();
+      });
+      document.getElementById('btnWinReplay').addEventListener('click', () => {
+        generateLevel(level, variant);
+        startGame();
+      });
+      document.getElementById('btnNewMap').addEventListener('click', () => {
+        sfx.unlock();
+        generateLevel(level, variant + 1);
+        if (state !== 'start') startGame();
+      });
+      document.getElementById('btnResetZoom').addEventListener('click', resetCamera);
+
+      btnGuides.addEventListener('click', () => {
+        save.guides = !save.guides;
+        btnGuides.classList.toggle('active', save.guides);
+        persistSave();
+      });
+
+      document.getElementById('btnHint').addEventListener('click', () => {
+        sfx.unlock();
+        if (state !== 'playing') return;
+        const free = arrows.filter(a => isArrowClear(a, arrows, shapeCols, shapeRows));
+        if (free.length > 0) {
+          hintId = free[0].id;
+          hintTimer = 2.8;
+          sfx.hint();
+        }
+      });
+
+      document.getElementById('btnPalette').addEventListener('click', () => {
+        save.palette = (save.palette + 1) % PALETTES.length;
+        zoomHint.textContent = `Стиль: ${PALETTES[save.palette].name} • Зум: 2 пальца / колёсико`;
+        persistSave();
+      });
+
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        save.light = !save.light;
+        document.body.classList.toggle('light', save.light);
+        persistSave();
+      });
+
+      document.getElementById('btnSound').addEventListener('click', () => {
+        sfx.unlock();
+        sfx.enabled = !sfx.enabled;
+        save.sound = sfx.enabled;
+        persistSave();
+        document.getElementById('soundOn').style.display = sfx.enabled ? 'block' : 'none';
+        document.getElementById('soundOff').style.display = sfx.enabled ? 'none' : 'block';
+      });
+
+      document.getElementById('btnLevels').addEventListener('click', () => {
+        sfx.unlock();
+        renderLevelsGrid();
+        hideOverlays();
+        overlayLevels.classList.remove('hidden');
+      });
+
+      document.getElementById('btnCloseLevels').addEventListener('click', () => {
+        overlayLevels.classList.add('hidden');
+        if (state === 'start') overlayStart.classList.remove('hidden');
+        else if (state === 'win') overlayWin.classList.remove('hidden');
+        else if (state === 'fail') overlayFail.classList.remove('hidden');
+      });
+
+      document.getElementById('btnPickRandom').addEventListener('click', () => {
+        const rnd = 1 + Math.floor(Math.random() * TOTAL_LEVELS);
+        generateLevel(rnd, Math.floor(Math.random() * 1000));
+        startGame();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => {
+        loadSave();
+        resizeCanvas();
+        generateLevel(save.currentLevel, 0);
+        lastTime = performance.now();
+        requestAnimationFrame(frame);
+      });
+    })();
+  </script>
+</body>
+</html>

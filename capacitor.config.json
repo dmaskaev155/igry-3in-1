@@ -1,0 +1,7 @@
+{
+  "appId": "com.dmaskaev.arcade3in1",
+  "appName": "Аркада 3-в-1",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#0d111b"
+}

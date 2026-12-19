@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0d111b">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <title>Аркада 3-в-1 • 2000 уровней</title>
+  <style>
+    :root {
+      --bg: #0d111b;
+      --surface: #171e2f;
+      --surface-2: #202a40;
+      --border: rgba(255,255,255,0.1);
+      --text: #eef3fb;
+      --muted: #8f9eb8;
+      --emerald: #34d399;
+      --amber: #c98f45;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(52,211,153,0.12), transparent 38%),
+        radial-gradient(circle at 80% 90%, rgba(201,143,69,0.12), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Startup Splash Screen */
+    #splashScreen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #0d111b;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: max(46px, env(safe-area-inset-top)) 24px max(38px, env(safe-area-inset-bottom)) 24px;
+      cursor: pointer;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    #splashScreen.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    #splashBg {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.92; z-index: 0;
+    }
+    .splash-vignette {
+      position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(180deg, rgba(13,17,27,0.72) 0%, rgba(13,17,27,0.12) 40%, rgba(13,17,27,0.16) 62%, rgba(13,17,27,0.88) 100%);
+    }
+    .splash-top, .splash-bot { position: relative; z-index: 2; text-align: center; }
+    .splash-title {
+      font-size: 32px; font-weight: 900; letter-spacing: -0.02em; margin: 0;
+      text-shadow: 0 4px 24px rgba(0,0,0,0.65);
+    }
+    .splash-sub { font-size: 13px; color: #cbd5e1; margin-top: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .splash-tap { font-size: 12px; color: var(--emerald); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+    .splash-bar { width: 160px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.14); margin: 10px auto 0; overflow: hidden; }
+    .splash-bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--emerald), var(--amber)); animation: loadbar 1.7s ease forwards; }
+    @keyframes loadbar { to { width: 100%; } }
+
+    /* Hub Launcher */
+    #hub {
+      height: 100dvh; max-width: 560px; margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)) 16px;
+      display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(23,30,47,0.86); border: 1px solid var(--border);
+      border-radius: 20px; padding: 12px 14px;
+    }
+    .brand img {
+      width: 58px; height: 58px; border-radius: 15px; object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 21px; line-height: 1.15; letter-spacing: -0.02em; }
+    .brand p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+
+    .cards { display: flex; flex-direction: column; gap: 11px; flex: 1; }
+    .gcard {
+      display: flex; align-items: center; gap: 14px; width: 100%;
+      background: rgba(23,30,47,0.92); border: 1px solid var(--border);
+      border-radius: 18px; padding: 15px 14px; text-align: left; color: var(--text);
+      cursor: pointer; transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .gcard:hover { border-color: rgba(52,211,153,0.45); background: #1c263b; }
+    .gcard:active { transform: scale(0.98); }
+    .gicon {
+      width: 54px; height: 54px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; border: 1px solid rgba(255,255,255,0.12);
+    }
+    .gicon.s { background: linear-gradient(135deg, rgba(52,211,153,0.22), rgba(16,185,129,0.08)); color: var(--emerald); }
+    .gicon.a { background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(59,130,246,0.08)); color: var(--cyan); }
+    .gicon.f { background: linear-gradient(135deg, rgba(201,143,69,0.26), rgba(52,211,153,0.12)); color: #f6c478; }
+    .ginfo { flex: 1; min-width: 0; }
+    .ginfo h2 { margin: 0 0 3px; font-size: 17px; letter-spacing: -0.01em; }
+    .ginfo p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.35; }
+    .gmeta { margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--emerald); font-variant-numeric: tabular-nums; }
+    .garrow { color: var(--muted); font-size: 18px; padding-left: 4px; }
+
+    .hub-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; color: var(--muted); padding: 4px 2px;
+    }
+    .mini-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      border-radius: 9px; padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Fullscreen Game Frame */
+    #gameView {
+      position: fixed; inset: 0; z-index: 50; background: var(--bg);
+      display: none; flex-direction: column;
+    }
+    #gameView.open { display: flex; }
+    .topbar {
+      height: 44px; padding: max(4px, env(safe-area-inset-top)) 10px 4px;
+      background: #101522; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-shrink: 0;
+    }
+    .back-btn {
+      height: 30px; padding: 0 11px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .active-title { font-size: 13px; font-weight: 700; color: var(--muted); }
+    #gameFrame { flex: 1; width: 100%; border: 0; background: var(--bg); }
+  </style>
+</head>
+<body>
+  <!-- Splash Screen -->
+  <div id="splashScreen" title="Нажми, чтобы пропустить">
+    <img id="splashBg" src="splash.png" alt="Заставка Аркада 3-в-1">
+    <div class="splash-vignette"></div>
+    <div class="splash-top">
+      <h1 class="splash-title">Аркада 3-в-1</h1>
+      <div class="splash-sub">2000 уровней в каждой игре</div>
+    </div>
+    <div class="splash-bot">
+      <div class="splash-tap">Загрузка…</div>
+      <div class="splash-bar"><div></div></div>
+    </div>
+  </div>
+
+  <!-- Main Launcher -->
+  <div id="hub">
+    <header class="brand">
+      <img src="icon.png" alt="Иконка Аркада 3-в-1">
+      <div>
+        <h1>Аркада 3-в-1</h1>
+        <p id="totalProg">Всего пройдено: 0 / 6000 уровней</p>
+      </div>
+    </header>
+
+    <section class="cards">
+      <button class="gcard" data-game="snake">
+        <div class="gicon s">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17c0-3 3-3 3-6s-3-3-3-6 3-3 7-3 7 2 7 5-3 5-7 5"/>
+            <circle cx="15" cy="18" r="2" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="ginfo">
+          <h2>Змейка 2000</h2>
+          <p>Плавное движение, свайп, 8 предметов на уровень и 10 биомов.</p>
+          <div class="gmeta" id="progSnake">0 / 2000 пройдено</div>
+        </div>
+        <div class="garrow">›</div>
+      </button>
+
+      <button class="gcard" data-game="arrows">
+        <div class="gicon a">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="8" height="8" rx="2"/>
+            <rect x="13" y="13" width="8" height="8" rx="2"/>
+            <path d="M14 7h6m0 0l-2.5-2.5M20 7l-2.5 2.5"/>
+            <path d="M7 20v-6m0 0l-2.5 2.5M7 14l2.5 2.5"/>
+          </svg>
+        </div>
+        <div class="ginfo">
+          <h2>Стрелки 2000</h2>
+          <p>Классические плитки со стрелками: освободи поле без тупиков.</p>
+          <div class="gmeta" id="progArrows">0 / 2000 пройдено</div>
+        </div>
+        <div class="garrow">›</div>
+      </button>
+
+      <button class="gcard" data-game="flow">
+        <div class="gicon f">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 18V9a3 3 0 0 1 3-3h10"/>
+            <polyline points="14 3 17 6 14 9"/>
+            <path d="M20 6v9a3 3 0 0 1-3 3H7"/>
+            <polyline points="10 15 7 18 10 21"/>
+          </svg>
+        </div>
+        <div class="ginfo">
+          <h2>Тонкие Стрелки 2000</h2>
+          <p>Фигуры из тонких линий, линейка и зум двумя пальцами.</p>
+          <div class="gmeta" id="progFlow">0 / 2000 пройдено</div>
+        </div>
+        <div class="garrow">›</div>
+      </button>
+    </section>
+
+    <footer class="hub-foot">
+      <span>Офлайн-сборник • APK Ready</span>
+      <button class="mini-btn" id="btnReplaySplash">Показать заставку</button>
+    </footer>
+  </div>
+
+  <!-- Game Host -->
+  <div id="gameView">
+    <div class="topbar">
+      <button class="back-btn" id="btnBack">← В меню</button>
+      <span class="active-title" id="activeTitle">Игра</span>
+      <span style="width:66px"></span>
+    </div>
+    <iframe id="gameFrame" title="Игра"></iframe>
+  </div>
+
+  <script>
+    (() => {
+      const EMBEDDED = null;
+      const GAME_META = {
+        snake:  { title: 'Змейка 2000', file: 'snake.html', key: 'snake100_smooth_save_v1' },
+        arrows: { title: 'Стрелки 2000', file: 'arrows.html', key: 'arrows100_save_v1' },
+        flow:   { title: 'Тонкие Стрелки 2000', file: 'arrow_flow_shapes_v2', key: 'arrow_flow_shapes_v2' }
+      };
+      GAME_META.flow.file = 'arrow_flow.html';
+
+      const splash = document.getElementById('splashScreen');
+      const gameView = document.getElementById('gameView');
+      const gameFrame = document.getElementById('gameFrame');
+      const activeTitle = document.getElementById('activeTitle');
+
+      function readDone(storageKey) {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (!raw) return 0;
+          const p = JSON.parse(raw);
+          return Array.isArray(p.completed) ? p.completed.length : 0;
+        } catch (e) { return 0; }
+      }
+
+      function refreshProgress() {
+        const s = readDone(GAME_META.snake.key);
+        const a = readDone(GAME_META.arrows.key);
+        const f = readDone(GAME_META.flow.key);
+        document.getElementById('progSnake').textContent = s + ' / 2000 пройдено';
+        document.getElementById('progArrows').textContent = a + ' / 2000 пройдено';
+        document.getElementById('progFlow').textContent = f + ' / 2000 пройдено';
+        document.getElementById('totalProg').textContent = 'Всего пройдено: ' + (s + a + f) + ' / 6000 уровней';
+      }
+
+      function hideSplash() {
+        splash.classList.add('hide');
+      }
+
+      let splashTimer = setTimeout(hideSplash, 1900);
+      splash.addEventListener('click', () => {
+        clearTimeout(splashTimer);
+        hideSplash();
+      });
+      document.getElementById('btnReplaySplash').addEventListener('click', () => {
+        splash.classList.remove('hide');
+        clearTimeout(splashTimer);
+        splashTimer = setTimeout(hideSplash, 1900);
+      });
+
+      document.querySelectorAll('.gcard[data-game]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.game;
+          const meta = GAME_META[id];
+          if (!meta) return;
+          activeTitle.textContent = meta.title;
+          if (EMBEDDED && EMBEDDED[id]) {
+            gameFrame.removeAttribute('src');
+            gameFrame.srcdoc = EMBEDDED[id];
+          } else {
+            gameFrame.removeAttribute('srcdoc');
+            gameFrame.src = meta.file;
+          }
+          gameView.classList.add('open');
+        });
+      });
+
+      document.getElementById('btnBack').addEventListener('click', () => {
+        gameView.classList.remove('open');
+        gameFrame.removeAttribute('src');
+        gameFrame.removeAttribute('srcdoc');
+        refreshProgress();
+      });
+
+      refreshProgress();
+    })();
+  </script>
+</body>
+</html>

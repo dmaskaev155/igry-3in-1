@@ -1,0 +1,1333 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Стрелки 2000 — Головоломка</title>
+  <style>
+    :root {
+      --bg: #0b1018;
+      --surface: #131b29;
+      --surface-2: #1b2639;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #eef3fb;
+      --muted: #8fa0b8;
+      --accent: #38e29d;
+      --accent-2: #22b8cf;
+      --danger: #ff5c77;
+      --gold: #ffd166;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(56, 226, 157, 0.10), transparent 36%),
+        radial-gradient(circle at 80% 90%, rgba(56, 189, 248, 0.10), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .app {
+      height: 100dvh;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)) 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(19, 27, 41, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      backdrop-filter: blur(10px);
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.08;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.accent {
+      color: var(--accent);
+    }
+
+    .mid-status {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      min-width: 96px;
+    }
+
+    .hearts {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .heart {
+      width: 16px;
+      height: 16px;
+      color: var(--danger);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .heart.lost {
+      opacity: 0.2;
+      transform: scale(0.8);
+      color: var(--muted);
+    }
+
+    .left-count {
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: #23324b;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 16, 24, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(7, 11, 18, 0.68);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+      pointer-events: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(19, 27, 41, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(56, 226, 157, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 226, 157, 0.3);
+      margin-bottom: 10px;
+    }
+
+    .card h1, .card h2 {
+      margin: 0 0 8px 0;
+      font-size: 26px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      margin: 0 0 16px 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mini-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+    }
+
+    .mini-box .k {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .mini-box .v {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 110px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06211a;
+      border-color: transparent;
+      box-shadow: 0 8px 20px rgba(56, 226, 157, 0.25);
+    }
+
+    .btn.primary:hover { filter: brightness(1.06); }
+    .btn.ghost:hover { background: #24334d; }
+
+    .levels-card {
+      max-width: 440px;
+      max-height: 82%;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      text-align: left;
+    }
+
+    .levels-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .levels-header h2 { font-size: 18px; margin: 0; }
+
+    .levels-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      overflow-y: auto;
+      padding-right: 4px;
+      flex: 1;
+      touch-action: pan-y;
+    }
+
+    .lvl-btn {
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.1s, border-color 0.15s, background-color 0.15s;
+    }
+
+    .lvl-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.25); }
+    .lvl-btn:active { transform: scale(0.94); }
+    .lvl-btn.active { border-color: var(--accent); background: rgba(56, 226, 157, 0.18); color: var(--accent); }
+    .lvl-btn.done::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      box-shadow: 0 0 6px var(--gold);
+    }
+
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(19, 27, 41, 0.9);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .chip-btn:hover { background: var(--surface-2); }
+    .chip-btn.gold { color: var(--gold); border-color: rgba(255, 209, 102, 0.35); }
+  
+    .pager-bar { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; }
+    .pager-btn { height:32px; padding:0 10px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:13px; font-weight:700; cursor:pointer; }
+    .pager-btn:disabled { opacity:0.35; cursor:default; }
+    .pager-label { font-size:12px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
+    
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hud">
+      <div class="hud-group">
+        <button class="icon-btn" id="btnLevels" title="Уровни (1–2000)" aria-label="Выбрать уровень">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </button>
+        <div class="stat-pill">
+          <span class="stat-label">Уровень</span>
+          <span class="stat-value accent" id="hudLevel">1 / 100</span>
+        </div>
+      </div>
+
+      <div class="mid-status">
+        <div class="hearts" id="hudHearts"></div>
+        <span class="left-count" id="hudLeft">Осталось: 0</span>
+      </div>
+
+      <div class="hud-group">
+        <button class="icon-btn" id="btnSound" title="Звук" aria-label="Переключить звук">
+          <svg id="soundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+          <svg id="soundOff" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnRestart" title="Сначала" aria-label="Начать уровень заново">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <polyline points="3 3 3 8 8 8"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Start Overlay -->
+      <div class="overlay" id="overlayStart">
+        <div class="card">
+          <div class="badge" id="startBadge">Биом 1 • Неон</div>
+          <h1>Стрелки 2000</h1>
+          <p>Нажимай на стрелки — если путь до края свободен, они красиво улетают. Освободи всё поле!</p>
+          <div class="mini-stats">
+            <div class="mini-box">
+              <div class="k">Уровень</div>
+              <div class="v" id="startLvl">1</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Пройдено</div>
+              <div class="v" id="startDone">0/2000</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Счёт</div>
+              <div class="v" id="startScore">0</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnPlay">Играть</button>
+            <button class="btn ghost" id="btnShuffleStart">Рандом</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Win Overlay -->
+      <div class="overlay hidden" id="overlayWin">
+        <div class="card">
+          <div class="badge" style="color:var(--gold); border-color:rgba(255,209,102,0.35); background:rgba(255,209,102,0.12)">Поле очищено!</div>
+          <h2 id="winTitle">Уровень 1 пройден</h2>
+          <p id="winSub">Все стрелки улетели без тупиков.</p>
+          <div class="mini-stats">
+            <div class="mini-box">
+              <div class="k">Очки</div>
+              <div class="v" id="winScore">0</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Жизни</div>
+              <div class="v" id="winHearts">3/3</div>
+            </div>
+            <div class="mini-box">
+              <div class="k">Дальше</div>
+              <div class="v" id="winNext">2</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnNext">Следующий</button>
+            <button class="btn ghost" id="btnWinReplay">Ещё раз</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fail Overlay -->
+      <div class="overlay hidden" id="overlayFail">
+        <div class="card">
+          <div class="badge" style="color:var(--danger); border-color:rgba(255,92,119,0.35); background:rgba(255,92,119,0.12)">Закончились жизни</div>
+          <h2>Попробуй ещё раз</h2>
+          <p>Стрелка упирается в соседнюю — сначала выпусти те, у которых путь до края свободен.</p>
+          <div class="btn-row">
+            <button class="btn primary" id="btnRetry">Заново</button>
+            <button class="btn ghost" id="btnFailShuffle">Другая карта</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Levels Selector -->
+      <div class="overlay hidden" id="overlayLevels">
+        <div class="card levels-card">
+          <div class="levels-header">
+            <h2>Уровни (1–2000)</h2>
+            <button class="icon-btn" id="btnCloseLevels" aria-label="Закрыть">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+          <div class="levels-sub">
+            <span id="levelsSummary">Пройдено: 0 из 2000</span>
+            <button class="chip-btn" id="btnPickRandom">Случайный</button>
+          </div>
+          <div class="levels-grid" id="levelsGrid"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer-bar">
+      <div class="note" id="shapeNote">Уровень 1 • Классика</div>
+      <div style="display:flex; gap:6px">
+        <button class="chip-btn gold" id="btnHint" title="Подсветить свободную стрелку">Подсказка</button>
+        <button class="chip-btn" id="btnNewMap" title="Сгенерировать новый вариант">↻ Карта</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const TOTAL_LEVELS = 2000;
+      const MAX_HEARTS = 3;
+      const STORAGE_KEY = 'arrows100_save_v1';
+
+      const DIRS = [
+        { name: 'up',    dx: 0,  dy: -1, ang: -Math.PI / 2 },
+        { name: 'right', dx: 1,  dy: 0,  ang: 0 },
+        { name: 'down',  dx: 0,  dy: 1,  ang: Math.PI / 2 },
+        { name: 'left',  dx: -1, dy: 0,  ang: Math.PI }
+      ];
+
+      const THEMES = [
+        { name: 'Изумруд', accent: '#38e29d', tileColors: ['#1e9e74', '#22b8cf', '#38e29d', '#34d399'] },
+        { name: 'Неон',    accent: '#38e8ff', tileColors: ['#3b82f6', '#06b6d4', '#8b5cf6', '#38bdf8'] },
+        { name: 'Закат',   accent: '#ff9248', tileColors: ['#f97316', '#ef4444', '#f59e0b', '#fb7185'] },
+        { name: 'Сакура',  accent: '#ff85c0', tileColors: ['#ec4899', '#d946ef', '#f472b6', '#a855f7'] },
+        { name: 'Золото',  accent: '#ffd166', tileColors: ['#eab308', '#f59e0b', '#10b981', '#06b6d4'] }
+      ];
+
+      const SHAPE_NAMES = ['Классика', 'Ромб', 'Кольцо', 'Крест', 'Углы', 'Мозаика', 'Башня'];
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+        unlock() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        tone(f0, f1, dur, type = 'sine', vol = 0.08, delay = 0) {
+          if (!this.enabled || !this.ctx) return;
+          const t = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f0, t);
+          if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+        }
+        fly(combo) {
+          const base = 360 + Math.min(combo, 12) * 32;
+          this.tone(base, base * 1.65, 0.14, 'triangle', 0.085, 0);
+          this.tone(base * 1.25, base * 2.1, 0.09, 'sine', 0.035, 0.03);
+        }
+        bump() {
+          this.tone(160, 75, 0.14, 'sawtooth', 0.075, 0);
+        }
+        hint() {
+          this.tone(660, 880, 0.12, 'sine', 0.06, 0);
+        }
+        win() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.tone(n, n, 0.24, 'triangle', 0.08, i * 0.085));
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      // DOM
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+      const hudLevel = document.getElementById('hudLevel');
+      const hudHearts = document.getElementById('hudHearts');
+      const hudLeft = document.getElementById('hudLeft');
+      const shapeNote = document.getElementById('shapeNote');
+      const overlayStart = document.getElementById('overlayStart');
+      const overlayWin = document.getElementById('overlayWin');
+      const overlayFail = document.getElementById('overlayFail');
+      const overlayLevels = document.getElementById('overlayLevels');
+      const levelsGrid = document.getElementById('levelsGrid');
+
+      // Hearts SVG
+      const heartEls = [];
+      for (let i = 0; i < MAX_HEARTS; i++) {
+        const span = document.createElement('span');
+        span.className = 'heart';
+        span.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+        hudHearts.appendChild(span);
+        heartEls.push(span);
+      }
+
+      // Save
+      let save = { currentLevel: 1, completed: [], score: 0, sound: true };
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') {
+              save.currentLevel = Math.min(TOTAL_LEVELS, Math.max(1, Number(p.currentLevel) || 1));
+              save.completed = Array.isArray(p.completed) ? p.completed.filter(n => n >= 1 && n <= TOTAL_LEVELS) : [];
+              save.score = Math.max(0, Number(p.score) || 0);
+              save.sound = p.sound !== false;
+            }
+          }
+        } catch (e) {}
+        sfx.enabled = save.sound;
+        updateSoundIcon();
+      }
+      function persistSave() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch (e) {}
+      }
+      function updateSoundIcon() {
+        document.getElementById('soundOn').style.display = sfx.enabled ? 'block' : 'none';
+        document.getElementById('soundOff').style.display = sfx.enabled ? 'none' : 'block';
+      }
+
+      // State
+      let state = 'start'; // start | playing | win | fail
+      let level = 1;
+      let variant = 0;
+      let gridN = 4;
+      let hearts = MAX_HEARTS;
+      let combo = 0;
+      let tiles = [];       // active tiles on board
+      let flying = [];      // tiles flying off screen
+      let particles = [];
+      let hoveredId = -1;
+      let hintId = -1;
+      let hintTimer = 0;
+      let visualTime = 0;
+      let lastTime = 0;
+      let shapeIdx = 0;
+
+      // Layout
+      let viewW = 400, viewH = 400, boardX = 0, boardY = 0, boardSize = 320, cellSize = 60;
+
+      function getTheme(lvl) {
+        return THEMES[Math.floor((lvl - 1) / 10) % THEMES.length];
+      }
+
+      function buildMask(n, shape, rng) {
+        const mask = [];
+        const mid = (n - 1) / 2;
+        for (let y = 0; y < n; y++) {
+          for (let x = 0; x < n; x++) {
+            let keep = true;
+            if (shape === 1) { // Diamond
+              keep = Math.abs(x - mid) + Math.abs(y - mid) <= mid + 0.65;
+            } else if (shape === 2 && n >= 5) { // Ring
+              keep = !(Math.abs(x - mid) < 0.9 && Math.abs(y - mid) < 0.9);
+            } else if (shape === 3 && n >= 5) { // Cross
+              keep = Math.abs(x - mid) <= 1.05 || Math.abs(y - mid) <= 1.05;
+            } else if (shape === 4 && n >= 5) { // Corners removed
+              keep = !((x === 0 || x === n - 1) && (y === 0 || y === n - 1));
+            } else if (shape === 5) { // Random mosaic
+              keep = rng() < 0.78;
+            } else if (shape === 6 && n >= 5) { // Tower / pyramid
+              keep = !(y === 0 && (x === 0 || x === n - 1)) && !(y === 1 && (x === 0 || x === n - 1) && n >= 6);
+            }
+            if (keep) mask.push({ x, y });
+          }
+        }
+        return mask;
+      }
+
+      function hasClearRay(gx, gy, dir, occupiedSet, n) {
+        let cx = gx + dir.dx;
+        let cy = gy + dir.dy;
+        while (cx >= 0 && cy >= 0 && cx < n && cy < n) {
+          if (occupiedSet.has(cx + ',' + cy)) return false;
+          cx += dir.dx;
+          cy += dir.dy;
+        }
+        return true;
+      }
+
+      // Guaranteed 100% solvable generator using reverse peeling!
+      function generateLevel(lvl, varSeed = 0) {
+        level = Math.min(TOTAL_LEVELS, Math.max(1, lvl));
+        variant = varSeed;
+        const rng = mulberry32((level * 73856093 + variant * 19349663 + 424242) >>> 0);
+        const theme = getTheme(level);
+
+        // Grid grows cleanly with level progression
+        if (level <= 4) gridN = 4;
+        else if (level <= 15) gridN = 5;
+        else if (level <= 45) gridN = 6;
+        else gridN = 7;
+
+        shapeIdx = level <= 2 ? 0 : ((level + variant) % SHAPE_NAMES.length);
+        const cells = buildMask(gridN, shapeIdx, rng);
+
+        // Ensure minimum number of tiles
+        if (cells.length < 8) {
+          cells.length = 0;
+          for (let y = 0; y < gridN; y++) for (let x = 0; x < gridN; x++) cells.push({ x, y });
+        }
+
+        const remaining = new Map();
+        cells.forEach(c => remaining.set(c.x + ',' + c.y, c));
+        const assigned = [];
+
+        while (remaining.size > 0) {
+          const candidates = [];
+          for (const [k, c] of remaining) {
+            const validDirs = DIRS.filter(d => hasClearRay(c.x, c.y, d, remaining, gridN));
+            if (validDirs.length > 0) {
+              candidates.push({ k, c, validDirs });
+            }
+          }
+          // Pick randomly among peelable tiles (prefer slightly inward bias by preferring fewer exits)
+          candidates.sort((a, b) => (a.validDirs.length - b.validDirs.length) + (rng() - 0.5) * 1.8);
+          const pick = candidates[0];
+          const chosenDir = pick.validDirs[Math.floor(rng() * pick.validDirs.length)];
+          assigned.push({
+            id: assigned.length + 1,
+            x: pick.c.x,
+            y: pick.c.y,
+            dir: chosenDir,
+            color: theme.tileColors[DIRS.indexOf(chosenDir) % theme.tileColors.length],
+            bumpTime: 0,
+            bumpDist: 0,
+            bumpDir: chosenDir,
+            errorFlash: 0,
+            scaleIn: 0
+          });
+          remaining.delete(pick.k);
+        }
+
+        tiles = assigned;
+        flying = [];
+        particles = [];
+        hearts = MAX_HEARTS;
+        combo = 0;
+        hintId = -1;
+        hintTimer = 0;
+        hoveredId = -1;
+
+        document.documentElement.style.setProperty('--accent', theme.accent);
+        document.getElementById('startBadge').textContent = `Биом ${Math.floor((level - 1) / 10) + 1} • ${theme.name}`;
+        shapeNote.textContent = `Уровень ${level} • ${SHAPE_NAMES[shapeIdx]} (${gridN}×${gridN})`;
+
+        updateHUD();
+        resizeCanvas();
+      }
+
+      function getCurrentOccupiedSet() {
+        const s = new Set();
+        for (const t of tiles) s.add(t.x + ',' + t.y);
+        return s;
+      }
+
+      function getFreeTiles() {
+        const occ = getCurrentOccupiedSet();
+        return tiles.filter(t => hasClearRay(t.x, t.y, t.dir, occ, gridN));
+      }
+
+      function distanceToBlocker(tile, occ) {
+        let steps = 0;
+        let cx = tile.x + tile.dir.dx;
+        let cy = tile.y + tile.dir.dy;
+        while (cx >= 0 && cy >= 0 && cx < gridN && cy < gridN) {
+          if (occ.has(cx + ',' + cy)) return steps;
+          steps++;
+          cx += tile.dir.dx;
+          cy += tile.dir.dy;
+        }
+        return -1; // clear!
+      }
+
+      function updateHUD() {
+        hudLevel.textContent = `${level} / ${TOTAL_LEVELS}`;
+        hudLeft.textContent = `Осталось: ${tiles.length}`;
+        heartEls.forEach((el, i) => el.classList.toggle('lost', i >= hearts));
+        document.getElementById('startLvl').textContent = String(level);
+        document.getElementById('startDone').textContent = `${save.completed.length}/${TOTAL_LEVELS}`;
+        document.getElementById('startScore').textContent = String(save.score);
+        document.getElementById('levelsSummary').textContent = `Пройдено: ${save.completed.length} из ${TOTAL_LEVELS}`;
+      }
+
+      function hideOverlays() {
+        overlayStart.classList.add('hidden');
+        overlayWin.classList.add('hidden');
+        overlayFail.classList.add('hidden');
+        overlayLevels.classList.add('hidden');
+      }
+
+      function startGame() {
+        sfx.unlock();
+        hideOverlays();
+        state = 'playing';
+      }
+
+      function spawnParticles(px, py, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 70 + Math.random() * 140;
+          particles.push({
+            x: px, y: py,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 2.5 + Math.random() * 3.5,
+            life: 1,
+            color
+          });
+        }
+      }
+
+      function tryTapTile(tile) {
+        if (!tile || state !== 'playing') return;
+        sfx.unlock();
+        const occ = getCurrentOccupiedSet();
+        const blockerDist = distanceToBlocker(tile, occ);
+
+        if (blockerDist === -1) {
+          // Clear path — fly off!
+          tiles = tiles.filter(t => t.id !== tile.id);
+          const cx = boardX + (tile.x + 0.5) * cellSize;
+          const cy = boardY + (tile.y + 0.5) * cellSize;
+          flying.push({
+            px: cx,
+            py: cy,
+            vx: tile.dir.dx * cellSize * 4.5,
+            vy: tile.dir.dy * cellSize * 4.5,
+            accel: cellSize * 28,
+            dir: tile.dir,
+            color: tile.color,
+            trail: [{ x: cx, y: cy }],
+            life: 1
+          });
+          spawnParticles(cx, cy, tile.color, 9);
+          combo++;
+          save.score += 10 + Math.min(combo, 10);
+          hintId = -1;
+          sfx.fly(combo);
+          updateHUD();
+
+          if (tiles.length === 0) {
+            setTimeout(() => {
+              if (state === 'playing' && tiles.length === 0) {
+                triggerWin();
+              }
+            }, 340);
+          }
+        } else {
+          // Blocked — bump and shake!
+          combo = 0;
+          tile.bumpTime = 0.28;
+          tile.bumpDist = Math.max(cellSize * 0.24, Math.min(blockerDist, 0.7) * cellSize * 0.45);
+          tile.bumpDir = tile.dir;
+          tile.errorFlash = 1;
+          hearts = Math.max(0, hearts - 1);
+          sfx.bump();
+          updateHUD();
+
+          if (hearts <= 0) {
+            setTimeout(() => {
+              if (state === 'playing' && hearts <= 0) {
+                state = 'fail';
+                overlayFail.classList.remove('hidden');
+              }
+            }, 260);
+          }
+        }
+      }
+
+      function triggerWin() {
+        state = 'win';
+        sfx.win();
+        if (!save.completed.includes(level)) save.completed.push(level);
+        save.currentLevel = level < TOTAL_LEVELS ? level + 1 : 1;
+        persistSave();
+        updateHUD();
+
+        const isLast = level === TOTAL_LEVELS;
+        document.getElementById('winTitle').textContent = isLast ? 'Все 2000 уровней!' : `Уровень ${level} пройден`;
+        document.getElementById('winSub').textContent = isLast ? 'Ты прошёл все 2000 головоломок!' : 'Отлично! Все стрелки улетели.';
+        document.getElementById('winScore').textContent = String(save.score);
+        document.getElementById('winHearts').textContent = `${hearts}/${MAX_HEARTS}`;
+        document.getElementById('winNext').textContent = isLast ? '1' : String(level + 1);
+        document.getElementById('btnNext').textContent = isLast ? 'Сначала' : 'Следующий';
+        overlayWin.classList.remove('hidden');
+      }
+
+      
+      let lvlPage = 0;
+      const PAGE_SIZE = 100;
+      function ensurePagerUI() {
+        let bar = document.getElementById('lvlPagerBar');
+        if (!bar) {
+          bar = document.createElement('div');
+          bar.id = 'lvlPagerBar';
+          bar.className = 'pager-bar';
+          bar.innerHTML = '<button class="pager-btn" id="pgPrev">◄</button><span class="pager-label" id="pgLabel">1–100</span><button class="pager-btn" id="pgNext">►</button>';
+          levelsGrid.parentNode.insertBefore(bar, levelsGrid);
+          bar.querySelector('#pgPrev').addEventListener('click', () => {
+            if (lvlPage > 0) { lvlPage--; drawLevelsPage(); }
+          });
+          bar.querySelector('#pgNext').addEventListener('click', () => {
+            const maxPage = Math.ceil(TOTAL_LEVELS / PAGE_SIZE) - 1;
+            if (lvlPage < maxPage) { lvlPage++; drawLevelsPage(); }
+          });
+        }
+      }
+      function renderLevelsGrid() {
+        lvlPage = Math.floor((level - 1) / PAGE_SIZE);
+        ensurePagerUI();
+        drawLevelsPage();
+      }
+      function drawLevelsPage() {
+        levelsGrid.innerHTML = '';
+        const start = lvlPage * PAGE_SIZE + 1;
+        const end = Math.min(TOTAL_LEVELS, start + PAGE_SIZE - 1);
+        const maxPage = Math.ceil(TOTAL_LEVELS / PAGE_SIZE) - 1;
+        const lbl = document.getElementById('pgLabel');
+        if (lbl) lbl.textContent = start + '–' + end;
+        const pPrev = document.getElementById('pgPrev');
+        const pNext = document.getElementById('pgNext');
+        if (pPrev) pPrev.disabled = lvlPage <= 0;
+        if (pNext) pNext.disabled = lvlPage >= maxPage;
+        const doneSet = new Set(save.completed);
+        for (let i = start; i <= end; i++) {
+          const b = document.createElement('button');
+          b.className = 'lvl-btn';
+          if (i === level) b.classList.add('active');
+          if (doneSet.has(i)) b.classList.add('done');
+          b.textContent = String(i);
+          b.addEventListener('click', () => {
+            sfx.unlock();
+            save.currentLevel = i;
+            persistSave();
+            if (typeof levelScoreStart !== 'undefined') score = levelScoreStart;
+            generateLevel(i, 0);
+            startGame();
+          });
+          levelsGrid.appendChild(b);
+        }
+      }
+    
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = Math.max(200, Math.floor(rect.width));
+        viewH = Math.max(200, Math.floor(rect.height));
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const pad = 26;
+        boardSize = Math.floor(Math.min(viewW - pad * 2, viewH - pad * 2, 500));
+        cellSize = boardSize / gridN;
+        boardX = Math.floor((viewW - boardSize) / 2);
+        boardY = Math.floor((viewH - boardSize) / 2);
+      }
+
+      function roundRect(x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function drawTile(cx, cy, size, ang, color, options = {}) {
+        const { isHover = false, isHint = false, errorFlash = 0, scale = 1 } = options;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+
+        const s = size * 0.88;
+        const r = Math.max(8, s * 0.24);
+
+        // Soft shadow
+        roundRect(-s / 2, -s / 2 + 4, s, s, r);
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.fill();
+
+        // Body
+        roundRect(-s / 2, -s / 2, s, s, r);
+        const grad = ctx.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2);
+        if (errorFlash > 0.05) {
+          grad.addColorStop(0, '#ff6b81');
+          grad.addColorStop(1, '#c92a42');
+        } else {
+          grad.addColorStop(0, color);
+          grad.addColorStop(1, color + 'cc');
+        }
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Top highlight bevel
+        roundRect(-s / 2 + 1.5, -s / 2 + 1.5, s - 3, s * 0.45, Math.max(6, r - 1));
+        ctx.fillStyle = isHover ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.16)';
+        ctx.fill();
+
+        // Border
+        roundRect(-s / 2, -s / 2, s, s, r);
+        ctx.lineWidth = isHint ? 3 : (isHover ? 2 : 1.2);
+        ctx.strokeStyle = isHint ? '#ffd166' : (isHover ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.24)');
+        ctx.stroke();
+
+        if (isHint) {
+          const pulse = 1 + Math.sin(visualTime * 9) * 0.09;
+          ctx.save();
+          ctx.scale(pulse, pulse);
+          roundRect(-s / 2 - 4, -s / 2 - 4, s + 8, s + 8, r + 3);
+          ctx.strokeStyle = 'rgba(255,209,102,0.55)';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Crisp arrow glyph
+        ctx.rotate(ang);
+        const aw = s * 0.28;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(2.6, s * 0.095);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-aw, 0);
+        ctx.lineTo(aw, 0);
+        ctx.moveTo(aw * 0.18, -aw * 0.72);
+        ctx.lineTo(aw, 0);
+        ctx.lineTo(aw * 0.18, aw * 0.72);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        // Subtle board frame
+        roundRect(boardX - 8, boardY - 8, boardSize + 16, boardSize + 16, 18);
+        ctx.fillStyle = 'rgba(15, 22, 34, 0.72)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.stroke();
+
+        // Subtle slot dots
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        for (let y = 0; y < gridN; y++) {
+          for (let x = 0; x < gridN; x++) {
+            ctx.beginPath();
+            ctx.arc(boardX + (x + 0.5) * cellSize, boardY + (y + 0.5) * cellSize, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Active tiles
+        for (const t of tiles) {
+          let ox = 0, oy = 0;
+          if (t.bumpTime > 0) {
+            const p = Math.sin((t.bumpTime / 0.28) * Math.PI);
+            ox = t.bumpDir.dx * t.bumpDist * p;
+            oy = t.bumpDir.dy * t.bumpDist * p;
+          }
+          const cx = boardX + (t.x + 0.5) * cellSize + ox;
+          const cy = boardY + (t.y + 0.5) * cellSize + oy;
+          drawTile(cx, cy, cellSize, t.dir.ang, t.color, {
+            isHover: t.id === hoveredId && state === 'playing',
+            isHint: t.id === hintId && hintTimer > 0,
+            errorFlash: t.errorFlash,
+            scale: Math.min(1, t.scaleIn)
+          });
+        }
+
+        // Flying tiles + glowing trails
+        for (const f of flying) {
+          if (f.trail.length > 1) {
+            ctx.save();
+            ctx.lineCap = 'round';
+            for (let i = 1; i < f.trail.length; i++) {
+              const a = i / f.trail.length;
+              ctx.strokeStyle = f.color;
+              ctx.globalAlpha = a * 0.4;
+              ctx.lineWidth = cellSize * 0.35 * a;
+              ctx.beginPath();
+              ctx.moveTo(f.trail[i - 1].x, f.trail[i - 1].y);
+              ctx.lineTo(f.trail[i].x, f.trail[i].y);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+          drawTile(f.px, f.py, cellSize, f.dir.ang, f.color, { scale: 0.96 });
+        }
+
+        // Particles
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function frame(now) {
+        if (!lastTime) lastTime = now;
+        const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+        lastTime = now;
+        visualTime += dt;
+
+        if (hintTimer > 0) hintTimer = Math.max(0, hintTimer - dt);
+
+        for (const t of tiles) {
+          t.scaleIn = Math.min(1, t.scaleIn + dt * 5.2);
+          if (t.bumpTime > 0) t.bumpTime = Math.max(0, t.bumpTime - dt);
+          if (t.errorFlash > 0) t.errorFlash = Math.max(0, t.errorFlash - dt * 3.5);
+        }
+
+        for (let i = flying.length - 1; i >= 0; i--) {
+          const f = flying[i];
+          f.vx += f.dir.dx * f.accel * dt;
+          f.vy += f.dir.dy * f.accel * dt;
+          f.px += f.vx * dt;
+          f.py += f.vy * dt;
+          f.trail.push({ x: f.px, y: f.py });
+          if (f.trail.length > 9) f.trail.shift();
+          if (f.px < -120 || f.py < -120 || f.px > viewW + 120 || f.py > viewH + 120) {
+            flying.splice(i, 1);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.92;
+          p.vy *= 0.92;
+          p.life -= dt * 2.1;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        render();
+        requestAnimationFrame(frame);
+      }
+
+      function findTileAt(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const gx = Math.floor((x - boardX) / cellSize);
+        const gy = Math.floor((y - boardY) / cellSize);
+        if (gx < 0 || gy < 0 || gx >= gridN || gy >= gridN) return null;
+        return tiles.find(t => t.x === gx && t.y === gy) || null;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state !== 'playing') return;
+        const tile = findTileAt(e.clientX, e.clientY);
+        if (tile) tryTapTile(tile);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const tile = findTileAt(e.clientX, e.clientY);
+        hoveredId = tile ? tile.id : -1;
+      });
+
+      canvas.addEventListener('pointerleave', () => { hoveredId = -1; });
+
+      // Controls
+      document.getElementById('btnPlay').addEventListener('click', startGame);
+      document.getElementById('btnShuffleStart').addEventListener('click', () => {
+        sfx.unlock();
+        generateLevel(level, variant + 1);
+      });
+      document.getElementById('btnRestart').addEventListener('click', () => {
+        sfx.unlock();
+        generateLevel(level, variant);
+        startGame();
+      });
+      document.getElementById('btnRetry').addEventListener('click', () => {
+        generateLevel(level, variant);
+        startGame();
+      });
+      document.getElementById('btnFailShuffle').addEventListener('click', () => {
+        generateLevel(level, variant + 1);
+        startGame();
+      });
+      document.getElementById('btnNext').addEventListener('click', () => {
+        const nextLvl = level < TOTAL_LEVELS ? level + 1 : 1;
+        generateLevel(nextLvl, 0);
+        startGame();
+      });
+      document.getElementById('btnWinReplay').addEventListener('click', () => {
+        generateLevel(level, variant);
+        startGame();
+      });
+      document.getElementById('btnNewMap').addEventListener('click', () => {
+        sfx.unlock();
+        generateLevel(level, variant + 1);
+        if (state !== 'start') startGame();
+      });
+      document.getElementById('btnHint').addEventListener('click', () => {
+        sfx.unlock();
+        if (state !== 'playing') return;
+        const free = getFreeTiles();
+        if (free.length > 0) {
+          const pick = free[Math.floor(Math.random() * free.length)];
+          hintId = pick.id;
+          hintTimer = 2.6;
+          sfx.hint();
+        }
+      });
+      document.getElementById('btnSound').addEventListener('click', () => {
+        sfx.unlock();
+        sfx.enabled = !sfx.enabled;
+        save.sound = sfx.enabled;
+        persistSave();
+        updateSoundIcon();
+      });
+      document.getElementById('btnLevels').addEventListener('click', () => {
+        sfx.unlock();
+        renderLevelsGrid();
+        hideOverlays();
+        overlayLevels.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseLevels').addEventListener('click', () => {
+        overlayLevels.classList.add('hidden');
+        if (state === 'start') overlayStart.classList.remove('hidden');
+        else if (state === 'win') overlayWin.classList.remove('hidden');
+        else if (state === 'fail') overlayFail.classList.remove('hidden');
+      });
+      document.getElementById('btnPickRandom').addEventListener('click', () => {
+        const rnd = 1 + Math.floor(Math.random() * TOTAL_LEVELS);
+        generateLevel(rnd, Math.floor(Math.random() * 1000));
+        startGame();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.addEventListener('load', () => {
+        loadSave();
+        resizeCanvas();
+        generateLevel(save.currentLevel, 0);
+        lastTime = performance.now();
+        requestAnimationFrame(frame);
+      });
+    })();
+  </script>
+</body>
+</html>

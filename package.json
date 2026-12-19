@@ -1,0 +1,14 @@
+{
+  "name": "arcade-3in1",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Аркада 3-в-1 (Змейка 2000, Стрелки 2000, Тонкие Стрелки 2000)",
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/assets": "^3.0.5"
+  }
+}
